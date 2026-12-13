@@ -16,6 +16,11 @@
   header { background: linear-gradient(135deg, var(--sea), var(--sea-d)); color: #fff; padding: 28px 20px 18px; }
   header h1 { margin: 0 0 4px; font-size: 1.7rem; }
   header .sub { opacity: .9; font-size: .95rem; }
+  .trip-info { margin-top: 12px; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: .9rem; max-width: 560px; }
+  .trip-info dt { opacity: .85; white-space: nowrap; }
+  .trip-info dd { margin: 0; }
+  .trip-info a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  .trip-info .tbd { display: inline-block; background: rgba(255,255,255,.18); padding: 0 8px; border-radius: 99px; font-size: .82rem; }
   .countdown { display: inline-block; margin-top: 10px; background: rgba(255,255,255,.18); padding: 4px 12px; border-radius: 99px; font-size: .9rem; }
   .topbar { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 2px 6px rgba(0,0,0,.04); }
   nav { display: flex; overflow-x: auto; }
@@ -93,6 +98,7 @@
 <header>
   <h1>🌺 沖繩之旅</h1>
   <div class="sub">2027 / 1 / 6（三）～ 1 / 10（日）・五天四夜</div>
+  <dl class="trip-info" id="trip-info"></dl>
   <div class="countdown" id="countdown"></div>
 </header>
 
@@ -128,8 +134,8 @@
     <div class="card">
       <h3 style="margin-top:0">✈️ 航班</h3>
       <div class="grid2">
-        <div><label>去程（1/6）</label><input data-bind="flightOut" placeholder="例：CI120 TPE 07:30 → OKA 10:00"></div>
-        <div><label>回程（1/10）</label><input data-bind="flightBack" placeholder="例：CI121 OKA 11:00 → TPE 11:40"></div>
+        <div><label>去程（1/6）</label><input data-bind="flightOut" placeholder="航班＋時間，例：CI120 桃園 07:30 → 那霸 10:00"></div>
+        <div><label>回程（1/10）</label><input data-bind="flightBack" placeholder="例：CI121 那霸 11:00 → 桃園 11:40"></div>
       </div>
       <label>訂位代號／備註</label><input data-bind="flightNote" placeholder="尚未訂">
     </div>
@@ -315,6 +321,17 @@ function updateDatebar() {
 addEventListener('scroll', updateDatebar, { passive: true });
 addEventListener('resize', setTopbarH);
 
+/* ---------- 標題：航班＋住宿 ---------- */
+const TBD = '<span class="tbd">待定</span>';
+const mapUrl = h => /^https?:\/\//.test(h.map || '') ? h.map : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(h.name);
+function renderHeader() {
+  const seen = new Set(), hotels = state.hotels.filter(h => h.name?.trim() && !seen.has(h.name.trim()) && seen.add(h.name.trim()));
+  $('#trip-info').innerHTML = `
+    <dt>✈️ 去程 1/6</dt><dd>${state.flightOut ? esc(state.flightOut) : TBD}</dd>
+    <dt>✈️ 回程 1/10</dt><dd>${state.flightBack ? esc(state.flightBack) : TBD}</dd>
+    <dt>🛌 住宿</dt><dd>${hotels.length ? hotels.map(h => `<a href="${esc(mapUrl(h))}" target="_blank" rel="noopener">${esc(h.name)}</a> 📍`).join('<br>') : TBD}</dd>`;
+}
+
 /* ---------- 倒數 ---------- */
 (function () {
   const start = new Date('2027-01-06T00:00:00+09:00'), end = new Date('2027-01-11T00:00:00+09:00'), now = new Date();
@@ -433,18 +450,19 @@ $('#add-spot').onclick = () => {
 /* ---------- 準備 ---------- */
 document.querySelectorAll('[data-bind]').forEach(el => {
   el.value = state[el.dataset.bind] || '';
-  el.addEventListener('change', () => { state[el.dataset.bind] = el.value; save('已儲存'); });
+  el.addEventListener('change', () => { state[el.dataset.bind] = el.value.trim(); save('已儲存'); renderHeader(); });
 });
 function renderHotels() {
   $('#hotels').innerHTML = state.hotels.map((h, i) => `
     <div class="grid2" style="margin-bottom:6px">
       <div><label>${esc(h.night)}</label><input data-hotel="${i}" data-k="name" value="${esc(h.name)}" placeholder="飯店名稱（尚未訂）"></div>
-      <div><label>地址／訂房代號</label><input data-hotel="${i}" data-k="note" value="${esc(h.note)}" placeholder=""></div>
-    </div>`).join('');
+      <div><label>Google Map 連結（選填，沒填就用名稱搜尋）</label><input data-hotel="${i}" data-k="map" value="${esc(h.map || '')}" placeholder="https://maps.app.goo.gl/…"></div>
+      <div style="grid-column:1/-1"><label>地址／訂房代號</label><input data-hotel="${i}" data-k="note" value="${esc(h.note)}" placeholder=""></div>
+    </div>`).join('<hr style="border:0;border-top:1px dashed var(--line);margin:10px 0">');
 }
 $('#hotels').addEventListener('change', e => {
   const el = e.target; if (!el.dataset.hotel) return;
-  state.hotels[+el.dataset.hotel][el.dataset.k] = el.value; save('已儲存');
+  state.hotels[+el.dataset.hotel][el.dataset.k] = el.value.trim(); save('已儲存'); renderHeader();
 });
 function renderTodos() {
   $('#todos').innerHTML = state.todos.map((t, i) => `
@@ -490,7 +508,7 @@ $('#reset').onclick = () => {
 };
 
 function renderAll() {
-  renderDatebar(); renderDays(); renderFilters(); renderSpots(); renderHotels(); renderTodos();
+  renderHeader(); renderDatebar(); renderDays(); renderFilters(); renderSpots(); renderHotels(); renderTodos();
   document.querySelectorAll('[data-bind]').forEach(el => el.value = state[el.dataset.bind] || '');
 }
 renderAll();

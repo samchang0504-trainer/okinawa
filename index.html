@@ -204,6 +204,8 @@
       <label><input type="radio" name="cat" value="shop">🛍️ 購物</label>
       <label><input type="radio" name="cat" value="food">🍽️ 吃飯</label>
       <label><input type="radio" name="cat" value="sight">🌄 景點</label>
+      <label><input type="radio" name="cat" value="stay">🛌 住宿</label>
+      <label><input type="radio" name="cat" value="move">🚙 交通</label>
     </div>
     <label>項目</label><input name="title" required placeholder="例：美麗海水族館">
     <label>備註</label><textarea name="note" placeholder="地址、門票、訂位…"></textarea>
@@ -244,7 +246,7 @@
 <script src="data.js"></script>
 <script>
 const KEY = 'okinawa-trip-2027';
-const CATS = { shop: '🛍️', food: '🍽️', sight: '🌄' };
+const CATS = { shop: '🛍️', food: '🍽️', sight: '🌄', stay: '🛌', move: '🚙' };
 const AREAS = { s: '南部', c: '中部', n: '北部', i: '離島' };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -269,7 +271,7 @@ function merge(saved) {
   // 舊資料沒有類型時，套用預設行程的類型
   const defCat = {};
   DEFAULT_DATA.days.forEach(d => d.items.forEach(it => { if (it.cat) defCat[it.id] = it.cat; }));
-  saved.days.forEach(d => d.items.forEach(it => { if (it.cat === undefined && defCat[it.id]) it.cat = defCat[it.id]; }));
+  saved.days.forEach(d => d.items.forEach(it => { if (!it.cat && !it.catSet && defCat[it.id]) it.cat = defCat[it.id]; }));
   return saved;
 }
 function save(msg) {
@@ -334,7 +336,7 @@ function renderDays() {
       ${items.length ? items.map(it => `
         <div class="item">
           <div class="time">${esc(it.time || '—')}</div>
-          <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${esc(it.title)}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}</div>
+          <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點', stay: '住宿', move: '交通' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${esc(it.title)}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}</div>
           <div class="acts">
             <button class="icon" title="編輯" data-edit="${di}:${it.id}">✏️</button>
             <button class="icon" title="刪除" data-del="${di}:${it.id}">🗑</button>
@@ -374,7 +376,7 @@ function openItem(di, id, preset) {
   f.day.value = di; f.time.value = it?.time || ''; f.title.value = it?.title || preset?.title || ''; f.note.value = it?.note || preset?.note || ''; f.cat.value = it?.cat ?? preset?.cat ?? '';
   dlg.onclose = () => {
     if (dlg.returnValue !== 'ok') return;
-    const data = { id: it?.id || uid(), time: f.time.value, title: f.title.value.trim(), note: f.note.value.trim(), cat: f.cat.value };
+    const data = { id: it?.id || uid(), time: f.time.value, title: f.title.value.trim(), note: f.note.value.trim(), cat: f.cat.value, catSet: true };
     if (!data.title) return;
     if (it) state.days[di].items = state.days[di].items.filter(x => x.id !== it.id);
     state.days[+f.day.value].items.push(data);

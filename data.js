@@ -3,9 +3,9 @@
 const DEFAULT_DATA = {
   days: [
     { label: '1/6（三）', theme: '抵達・瀨長島・國際通（輕鬆）', items: [
-      { id: 'd1a', time: '12:00', title: '抵達那霸機場・取租車', note: '時間依實際航班調整。租車公司接駁車到營業所取車，記得帶台灣駕照＋日文譯本＋護照。' },
+      { id: 'd1a', cat: 'move', time: '12:00', title: '抵達那霸機場・取租車', note: '時間依實際航班調整。租車公司接駁車到營業所取車，記得帶台灣駕照＋日文譯本＋護照。' },
       { id: 'd1b', cat: 'shop', time: '14:00', title: '瀨長島 Umikaji Terrace', note: '機場開車約 15 分。白色地中海風商店街，吃午餐／點心、逛小店，看飛機起降。' },
-      { id: 'd1c', time: '16:30', title: '那霸飯店 Check-in', note: '瀨長島 → 那霸市區約 20 分。休息一下。' },
+      { id: 'd1c', cat: 'stay', time: '16:30', title: '那霸飯店 Check-in', note: '瀨長島 → 那霸市區約 20 分。休息一下。' },
       { id: 'd1d', cat: 'food', time: '18:00', title: '國際通・晚餐', note: '從飯店步行或開車（國際通周邊停車場收費）。第一晚吃燒肉／沖繩料理，順逛伴手禮。' },
     ] },
     { label: '1/7（四）', theme: '首里城（景點）＋新都心購物', items: [
@@ -16,7 +16,7 @@ const DEFAULT_DATA = {
       { id: 'd2e', cat: 'food', time: '18:00', title: '晚餐：新都心或回國際通', note: '' },
     ] },
     { label: '1/8（五）', theme: '中部・PARCO CITY＋美國村（逛街日）', items: [
-      { id: 'd3a', time: '10:00', title: '那霸出發', note: '睡飽再出門。' },
+      { id: 'd3a', cat: 'move', time: '10:00', title: '那霸出發', note: '睡飽再出門。' },
       { id: 'd3b', cat: 'shop', time: '10:30', title: 'SAN-A 浦添西海岸 PARCO CITY', note: '那霸開車約 20 分，大型海景購物中心，品牌多，美食街選擇多，午餐在這裡吃。' },
       { id: 'd3c', cat: 'shop', time: '15:00', title: '北谷美國村', note: 'PARCO → 美國村約 20～25 分。美式街區、摩天輪、海邊步道，傍晚看夕陽（1 月日落約 17:50）。' },
       { id: 'd3d', cat: 'food', time: '18:00', title: '晚餐：美國村', note: '吃牛排／漢堡等美式料理，之後開回那霸約 40 分。' },
@@ -28,10 +28,10 @@ const DEFAULT_DATA = {
       { id: 'd4d', cat: 'food', time: '17:30', title: '回那霸・晚餐', note: '週六傍晚往那霸可能塞車，約 40～60 分。可在國際通／牧志市場吃最後一晚。' },
     ] },
     { label: '1/10（日）', theme: 'Outlet 採買・返程', items: [
-      { id: 'd5a', time: '09:00', title: '飯店 Check-out', note: '' },
+      { id: 'd5a', cat: 'stay', time: '09:00', title: '飯店 Check-out', note: '' },
       { id: 'd5b', cat: 'shop', time: '10:00', title: 'Ashibinaa Outlet（豐見城）', note: '那霸開車約 20 分，10:00 開門。最後採買，退稅櫃台在服務中心。' },
-      { id: 'd5c', time: '12:30', title: '加油・還車', note: 'Outlet → 租車營業所約 15 分，還車後搭接駁車到機場。' },
-      { id: 'd5d', time: '13:30', title: '那霸機場', note: '建議起飛前 2～2.5 小時到機場。實際時間依回程航班調整：若是早班機，Outlet 改到 1/9 晚上或取消。' },
+      { id: 'd5c', cat: 'move', time: '12:30', title: '加油・還車', note: 'Outlet → 租車營業所約 15 分，還車後搭接駁車到機場。' },
+      { id: 'd5d', cat: 'move', time: '13:30', title: '那霸機場', note: '建議起飛前 2～2.5 小時到機場。實際時間依回程航班調整：若是早班機，Outlet 改到 1/9 晚上或取消。' },
     ] },
   ],
   hotels: [

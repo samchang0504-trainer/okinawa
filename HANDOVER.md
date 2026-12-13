@@ -18,7 +18,7 @@
 | `data.js` | 預設資料 `DEFAULT_DATA`：五天行程、36 個景點、偏好、住宿、待辦 |
 | `robots.txt` | 擋搜尋引擎 |
 | `sync.js` | Firebase 同步（ES module，SDK 從 gstatic CDN 載入，版本 13.5.0） |
-| `firebase-config.js` | `window.FIREBASE_CONFIG`，目前是 `null`（未啟用同步） |
+| `firebase-config.js` | `window.FIREBASE_CONFIG`（Firebase 專案 `okinawa-74e21`，已啟用） |
 | `firestore.rules` | Firestore 安全規則，要貼到 Firebase Console |
 | `docker-compose.yml`、`deploy/nginx.conf` | 之前考慮放 homelab 時加的，目前沒有使用，可以刪 |
 
@@ -64,7 +64,7 @@
 ## 待辦／未決事項
 1. **航班、住宿還沒訂**。使用者會把資料傳過來，到時寫進 `data.js`（`flightOut`、`flightBack`、`hotels[].name/map/note`），並調整第一天和最後一天的行程時間。
 2. **確認 Outlet**：「系町的 outlet」是不是 Ashibinaa。
-3. **Firebase 同步：程式已完成，等使用者提供設定碼**。
+3. **Firebase 同步：已啟用（專案 okinawa-74e21，已確認資料庫存在、規則已發布）**。等使用者在網頁上「建立新的共用行程」。
    - 使用者要做：建立 Firebase 專案 → 建立 Firestore（正式版模式）→ 把 `firestore.rules` 貼到「規則」並發布 → 新增網頁應用程式 → 把 `firebaseConfig` 傳過來。
    - 拿到之後：填進 `firebase-config.js` 並推上去。再請使用者到網頁「資訊 → 同步 → 建立新的共用行程」，然後把「複製分享連結」傳給同行的人。
    - 已用 Firestore 模擬器搭配兩個瀏覽器測試：建立、加入、即時同步、同時改不同天、取消偏好、備份還原、規則擋短同步碼，全部通過。

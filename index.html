@@ -90,8 +90,10 @@
   .cats label:has(input:checked) { background: var(--sea); border-color: var(--sea); color: #fff; }
   #resv-row[hidden] { display: none; }
   .resv { display: inline-block; font-size: .75rem; font-weight: 500; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; }
+  .item.unbooked { border: 2.5px solid #ff3d7f; border-radius: 10px; background: #fff0f5; padding: 10px 8px; margin: 6px -8px; box-shadow: 0 0 0 3px rgba(255,61,127,.15); }
+  .item.unbooked + .item { border-top: 0; }
+  .resv.no { background: #ff3d7f; color: #fff; }
   .resv.yes { background: #e3f4e8; color: #2d7a45; }
-  .resv.no { background: #fdecea; color: #b3402c; }
   .resv.none { background: #eef0f1; color: var(--muted); }
   .item .emo { margin-right: 4px; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 99px; font-size: .9rem; opacity: 0; transition: opacity .25s; pointer-events: none; }
@@ -371,7 +373,7 @@ function renderDays() {
         <span class="day-theme">${esc(d.theme || '')} <button class="icon" title="編輯主題" data-theme="${di}">✏️</button></span>
       </div>
       ${items.length ? items.map(it => `
-        <div class="item">
+        <div class="item${it.cat === 'food' && it.resv === 'no' ? ' unbooked' : ''}">
           <div class="time">${esc(it.time || '—')}</div>
           <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點', stay: '住宿', move: '交通' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${esc(it.title)}${it.cat === 'food' && RESV[it.resv] ? `<span class="resv ${it.resv}">${RESV[it.resv]}</span>` : ''}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}</div>
           <div class="acts">

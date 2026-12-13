@@ -2,11 +2,37 @@
 // 網頁上的修改會存在瀏覽器裡；這個檔案是「預設內容」。
 const DEFAULT_DATA = {
   days: [
-    { label: '1/6（三）', theme: '抵達沖繩', items: [] },
-    { label: '1/7（四）', theme: '', items: [] },
-    { label: '1/8（五）', theme: '', items: [] },
-    { label: '1/9（六）', theme: '', items: [] },
-    { label: '1/10（日）', theme: '返程', items: [] },
+    { label: '1/6（三）', theme: '抵達・瀨長島・國際通（輕鬆）', items: [
+      { id: 'd1a', time: '12:00', title: '抵達那霸機場・取租車', note: '時間依實際航班調整。租車公司接駁車到營業所取車，記得帶台灣駕照＋日文譯本＋護照。' },
+      { id: 'd1b', time: '14:00', title: '瀨長島 Umikaji Terrace', note: '機場開車約 15 分。白色地中海風商店街，吃午餐／點心、逛小店，看飛機起降。' },
+      { id: 'd1c', time: '16:30', title: '那霸飯店 Check-in', note: '瀨長島 → 那霸市區約 20 分。休息一下。' },
+      { id: 'd1d', time: '18:00', title: '國際通・晚餐', note: '從飯店步行或開車（國際通周邊停車場收費）。第一晚吃燒肉／沖繩料理，順逛伴手禮。' },
+    ] },
+    { label: '1/7（四）', theme: '首里城（景點）＋新都心購物', items: [
+      { id: 'd2a', time: '09:00', title: '首里城', note: '那霸市區開車約 20 分，停首里城公園停車場。2026/11 重建完成的新正殿，早上人較少。約 2 小時，有坡道，長輩慢慢走。' },
+      { id: 'd2b', time: '11:30', title: '首里金城町石疊道（可選）', note: '首里城旁的古老石板坡道，拍照 20～30 分。坡陡，長輩不想走可略過。' },
+      { id: 'd2c', time: '12:30', title: '午餐：首里周邊沖繩麵', note: '' },
+      { id: 'd2d', time: '14:00', title: '那霸新都心 San-A Main Place／T Galleria 免稅店', note: '首里 → 新都心約 15 分，室內商場好停車，可退稅。逛累可回飯店休息。' },
+      { id: 'd2e', time: '18:00', title: '晚餐：新都心或回國際通', note: '' },
+    ] },
+    { label: '1/8（五）', theme: '中部・PARCO CITY＋美國村（逛街日）', items: [
+      { id: 'd3a', time: '10:00', title: '那霸出發', note: '睡飽再出門。' },
+      { id: 'd3b', time: '10:30', title: 'SAN-A 浦添西海岸 PARCO CITY', note: '那霸開車約 20 分，大型海景購物中心，品牌多，美食街選擇多，午餐在這裡吃。' },
+      { id: 'd3c', time: '15:00', title: '北谷美國村', note: 'PARCO → 美國村約 20～25 分。美式街區、摩天輪、海邊步道，傍晚看夕陽（1 月日落約 17:50）。' },
+      { id: 'd3d', time: '18:00', title: '晚餐：美國村', note: '吃牛排／漢堡等美式料理，之後開回那霸約 40 分。' },
+    ] },
+    { label: '1/9（六）', theme: '中城城跡（景點）＋AEON 來客夢', items: [
+      { id: 'd4a', time: '09:00', title: '中城城跡', note: '那霸開車約 40 分。世界遺產古城，石牆保存最完整，參觀約 1～1.5 小時，比首里城人少。' },
+      { id: 'd4b', time: '11:30', title: '中村家住宅（可選）', note: '中城城跡旁，約 300 年歷史的傳統琉球民宅，30 分即可。' },
+      { id: 'd4c', time: '12:30', title: 'AEON MALL 沖繩來客夢', note: '中城 → 來客夢約 20 分。沖繩最大商場，午餐在美食街，下午慢慢逛，可退稅。' },
+      { id: 'd4d', time: '17:30', title: '回那霸・晚餐', note: '週六傍晚往那霸可能塞車，約 40～60 分。可在國際通／牧志市場吃最後一晚。' },
+    ] },
+    { label: '1/10（日）', theme: 'Outlet 採買・返程', items: [
+      { id: 'd5a', time: '09:00', title: '飯店 Check-out', note: '' },
+      { id: 'd5b', time: '10:00', title: 'Ashibinaa Outlet（豐見城）', note: '那霸開車約 20 分，10:00 開門。最後採買，退稅櫃台在服務中心。' },
+      { id: 'd5c', time: '12:30', title: '加油・還車', note: 'Outlet → 租車營業所約 15 分，還車後搭接駁車到機場。' },
+      { id: 'd5d', time: '13:30', title: '那霸機場', note: '建議起飛前 2～2.5 小時到機場。實際時間依回程航班調整：若是早班機，Outlet 改到 1/9 晚上或取消。' },
+    ] },
   ],
   hotels: [
     { night: '1/6 晚', name: '', note: '' },
@@ -24,7 +50,7 @@ const DEFAULT_DATA = {
     { text: 'Visit Japan Web 填寫入境資料', done: false },
     { text: '預購美麗海水族館等門票', done: false },
   ],
-  prefs: {},
+  prefs: { shuri: 'want', american: 'want', parco: 'want', ashibinaa: 'want', churaumi: 'skip', expopark: 'skip', manzamo: 'skip', zanpa: 'skip', maeda: 'skip', kouri: 'skip', hedo: 'skip', busena: 'skip' },
   flightOut: '', flightBack: '', flightNote: '', car: '', memo: '',
   spots: [
     // ---- 北部 ----
@@ -39,6 +65,11 @@ const DEFAULT_DATA = {
     { id: 'orion', area: 'n', name: 'Orion 啤酒工廠（Orion Happy Park）', desc: '參觀沖繩在地啤酒廠，導覽後可試飲。', tip: '需預約；開車的人只能喝無酒精飲料。' },
     { id: 'busena', area: 'n', name: '部瀨名海中公園・海中展望塔', desc: '走下海中展望塔看魚群，或搭玻璃船；冬天不下水也能看海底。', tip: '在名護，可順路安排。' },
     { id: 'hedo', area: 'n', name: '邊戶岬・大石林山・山原森林', desc: '沖繩本島最北端的斷崖海景與奇岩步道，自然景觀壯闊。', tip: '從那霸單程約 2.5 小時，適合住北部時安排。' },
+
+    { id: 'parco', area: 'c', name: 'SAN-A 浦添西海岸 PARCO CITY', desc: '浦添的大型海景購物中心，品牌、美食街、超市都有，離那霸約 20 分。', tip: '可退稅；免費停車。' },
+    { id: 'mainplace', area: 's', name: '那霸新都心 San-A Main Place・T Galleria', desc: '那霸市區的購物商場與 DFS 免稅店，好停車。', tip: '適合下午輕鬆逛。' },
+    { id: 'nakamura', area: 'c', name: '中村家住宅', desc: '約 300 年歷史的傳統琉球民宅，國家重要文化財。', tip: '在中城城跡旁，30 分鐘。' },
+    { id: 'tsuboya', area: 's', name: '壺屋陶器街', desc: '國際通旁的石板小路，沖繩傳統陶器「壺屋燒」店家林立。', tip: '可與國際通一起逛。' },
 
     // ---- 中部 ----
     { id: 'manzamo', area: 'c', name: '萬座毛', desc: '象鼻造型的珊瑚礁斷崖，坐擁東海景色，是恩納村的招牌景點。', tip: '看夕陽很漂亮；停車收費。' },

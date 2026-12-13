@@ -79,6 +79,11 @@
   dialog h3 { margin: 0 0 6px; }
   .muted { color: var(--muted); font-size: .88rem; }
   .info li { margin: 4px 0; font-size: .92rem; }
+  .cats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cats label { margin: 0; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; cursor: pointer; color: var(--ink); font-size: .9rem; }
+  .cats input { display: none; }
+  .cats label:has(input:checked) { background: var(--sea); border-color: var(--sea); color: #fff; }
+  .item .emo { margin-right: 4px; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 99px; font-size: .9rem; opacity: 0; transition: opacity .25s; pointer-events: none; }
   .toast.show { opacity: .92; }
   .summary { font-size: .9rem; }
@@ -193,6 +198,13 @@
       <div><label>日期</label><select name="day" id="item-day"></select></div>
       <div><label>時間</label><input name="time" type="time"></div>
     </div>
+    <label>類型</label>
+    <div class="cats">
+      <label><input type="radio" name="cat" value="">無</label>
+      <label><input type="radio" name="cat" value="shop">🛍️ 購物</label>
+      <label><input type="radio" name="cat" value="food">🍽️ 吃飯</label>
+      <label><input type="radio" name="cat" value="sight">🌄 景點</label>
+    </div>
     <label>項目</label><input name="title" required placeholder="例：美麗海水族館">
     <label>備註</label><textarea name="note" placeholder="地址、門票、訂位…"></textarea>
     <div class="row" style="justify-content:flex-end;margin-top:14px">
@@ -232,6 +244,7 @@
 <script src="data.js"></script>
 <script>
 const KEY = 'okinawa-trip-2027';
+const CATS = { shop: '🛍️', food: '🍽️', sight: '🌄' };
 const AREAS = { s: '南部', c: '中部', n: '北部', i: '離島' };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -253,6 +266,10 @@ function merge(saved) {
   saved.prefs ||= {};
   saved.todos ||= [];
   saved.hotels ||= structuredClone(DEFAULT_DATA.hotels);
+  // 舊資料沒有類型時，套用預設行程的類型
+  const defCat = {};
+  DEFAULT_DATA.days.forEach(d => d.items.forEach(it => { if (it.cat) defCat[it.id] = it.cat; }));
+  saved.days.forEach(d => d.items.forEach(it => { if (it.cat === undefined && defCat[it.id]) it.cat = defCat[it.id]; }));
   return saved;
 }
 function save(msg) {
@@ -317,7 +334,7 @@ function renderDays() {
       ${items.length ? items.map(it => `
         <div class="item">
           <div class="time">${esc(it.time || '—')}</div>
-          <div><div class="title">${esc(it.title)}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}</div>
+          <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${esc(it.title)}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}</div>
           <div class="acts">
             <button class="icon" title="編輯" data-edit="${di}:${it.id}">✏️</button>
             <button class="icon" title="刪除" data-del="${di}:${it.id}">🗑</button>
@@ -354,10 +371,10 @@ function openItem(di, id, preset) {
   const f = $('#item-form'), dlg = $('#item-dlg');
   const it = id ? state.days[di].items.find(x => x.id === id) : null;
   $('#item-dlg-title').textContent = it ? '編輯行程' : '新增行程';
-  f.day.value = di; f.time.value = it?.time || ''; f.title.value = it?.title || preset?.title || ''; f.note.value = it?.note || preset?.note || '';
+  f.day.value = di; f.time.value = it?.time || ''; f.title.value = it?.title || preset?.title || ''; f.note.value = it?.note || preset?.note || ''; f.cat.value = it?.cat ?? preset?.cat ?? '';
   dlg.onclose = () => {
     if (dlg.returnValue !== 'ok') return;
-    const data = { id: it?.id || uid(), time: f.time.value, title: f.title.value.trim(), note: f.note.value.trim() };
+    const data = { id: it?.id || uid(), time: f.time.value, title: f.title.value.trim(), note: f.note.value.trim(), cat: f.cat.value };
     if (!data.title) return;
     if (it) state.days[di].items = state.days[di].items.filter(x => x.id !== it.id);
     state.days[+f.day.value].items.push(data);
@@ -398,7 +415,7 @@ $('#spot-list').onclick = e => {
   const toggle = (id, v) => { state.prefs[id] = state.prefs[id] === v ? undefined : v; save(); renderSpots(); };
   if (b.dataset.want) toggle(b.dataset.want, 'want');
   if (b.dataset.skip) toggle(b.dataset.skip, 'skip');
-  if (b.dataset.addspot) { const s = state.spots.find(x => x.id === b.dataset.addspot); openItem(0, null, { title: s.name, note: s.tip || '' }); }
+  if (b.dataset.addspot) { const s = state.spots.find(x => x.id === b.dataset.addspot); openItem(0, null, { title: s.name, note: s.tip || '', cat: ['parco','mainplace','ashibinaa','american','rycom','kokusai','makishi','senaga','tsuboya'].includes(s.id) ? 'shop' : 'sight' }); }
   if (b.dataset.rmspot && confirm('刪除這個自訂景點？')) { state.spots = state.spots.filter(x => x.id !== b.dataset.rmspot); save('已刪除'); renderSpots(); }
 };
 $('#add-spot').onclick = () => {

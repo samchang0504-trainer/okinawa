@@ -1,0 +1,21 @@
+rules_version = '2';
+// 貼到 Firebase Console → Firestore Database → 規則（Rules）→ 發布
+// 只有知道「同步碼」（文件 ID，至少 20 字元）的人能讀寫；不能列出所有行程、不能刪除。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /trips/{tripId} {
+      allow get, create, update: if tripId.size() >= 20;
+      allow list, delete: if false;
+
+      // 自動備份：只能新增與讀取，不能修改或刪除
+      match /history/{backupId} {
+        allow get, list: if tripId.size() >= 20;
+        allow create: if tripId.size() >= 20;
+        allow update, delete: if false;
+      }
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

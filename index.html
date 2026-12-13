@@ -99,7 +99,7 @@
   <h1>🌺 沖繩之旅</h1>
   <div class="sub">2027 / 1 / 6（三）～ 1 / 10（日）・五天四夜</div>
   <dl class="trip-info" id="trip-info"></dl>
-  <div class="countdown" id="countdown"></div>
+  <div class="row" style="margin-top:10px"><div class="countdown" id="countdown" style="margin-top:0"></div><div class="countdown sync-status" style="margin-top:0"></div></div>
 </header>
 
 <div class="topbar" id="topbar">
@@ -185,8 +185,12 @@
       </ul>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">💾 關於編輯與儲存</h3>
-      <p class="muted">在這個網頁上的修改會存在<b>你目前這台裝置的瀏覽器</b>裡。要分享給同行的人或換手機時，用下面的「匯出」存成檔案，對方再「匯入」即可。</p>
+      <h3 style="margin-top:0">☁️ 同步</h3>
+      <div id="sync-panel"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">💾 匯出／匯入</h3>
+      <p class="muted">把行程存成檔案備份，或從檔案匯入。</p>
       <div class="row">
         <button class="btn" id="export">⬇️ 匯出行程</button>
         <button class="btn ghost" id="import">⬆️ 匯入行程</button>
@@ -250,6 +254,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="data.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 const KEY = 'okinawa-trip-2027';
 const CATS = { shop: '🛍️', food: '🍽️', sight: '🌄', stay: '🛌', move: '🚙' };
@@ -282,6 +287,7 @@ function merge(saved) {
 }
 function save(msg) {
   localStorage.setItem(KEY, JSON.stringify(state));
+  window.Sync?.push();
   if (msg) toast(msg);
 }
 function toast(msg) {
@@ -497,20 +503,30 @@ $('#import-file').onchange = async e => {
   try {
     const data = JSON.parse(await file.text());
     if (!data.days) throw 0;
-    if (!confirm('匯入會覆蓋這台裝置目前的行程，確定？')) return;
+    if (!confirm(window.Sync ? '匯入會覆蓋共用行程（所有人都會看到），確定？' : '匯入會覆蓋這台裝置目前的行程，確定？')) return;
+    await window.Sync?.backup();
     state = merge(data); save('匯入完成'); renderAll();
   } catch { alert('檔案格式不正確'); }
   e.target.value = '';
 };
-$('#reset').onclick = () => {
-  if (!confirm('清除這台裝置上的所有修改，回到預設內容？')) return;
-  localStorage.removeItem(KEY); state = structuredClone(DEFAULT_DATA); renderAll(); toast('已重置');
+$('#reset').onclick = async () => {
+  if (!confirm(window.Sync ? '共用行程會回到預設內容（所有人都會看到，目前內容會先備份），確定？' : '清除這台裝置上的所有修改，回到預設內容？')) return;
+  await window.Sync?.backup();
+  state = structuredClone(DEFAULT_DATA); save('已重置'); renderAll();
 };
 
 function renderAll() {
-  renderHeader(); renderDatebar(); renderDays(); renderFilters(); renderSpots(); renderHotels(); renderTodos();
-  document.querySelectorAll('[data-bind]').forEach(el => el.value = state[el.dataset.bind] || '');
+  const focus = document.activeElement;   // 別人同步過來時，不要打斷正在輸入的欄位
+  renderHeader(); renderDatebar(); renderDays(); renderFilters(); renderSpots(); renderTodos();
+  if (!$('#hotels').contains(focus)) renderHotels();
+  document.querySelectorAll('[data-bind]').forEach(el => { if (el !== focus) el.value = state[el.dataset.bind] || ''; });
 }
+// 給 sync.js 使用
+window.App = {
+  get state() { return state; },
+  merge, toast,
+  applyRemote(data) { state = data; localStorage.setItem(KEY, JSON.stringify(state)); renderAll(); },
+};
 renderAll();
 setTopbarH(); updateDatebar();
 // 旅途中自動跳到今天
@@ -519,5 +535,6 @@ setTopbarH(); updateDatebar();
   if (i >= 0) setTimeout(() => document.getElementById('day-' + i)?.scrollIntoView({ block: 'start' }), 50);
 })();
 </script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>

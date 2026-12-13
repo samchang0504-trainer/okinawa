@@ -1,6 +1,6 @@
 # 交接文件（Handover）
 
-最後更新：2026-12-13
+最後更新：2026-12-13（加入 Firebase 同步）
 
 ## 專案概要
 沖繩私人旅遊網頁，2027/1/6（三）～1/10（日），五天四夜。
@@ -17,6 +17,9 @@
 | `index.html` | 整個網頁（CSS＋JS 都在裡面），沒有外部依賴 |
 | `data.js` | 預設資料 `DEFAULT_DATA`：五天行程、36 個景點、偏好、住宿、待辦 |
 | `robots.txt` | 擋搜尋引擎 |
+| `sync.js` | Firebase 同步（ES module，SDK 從 gstatic CDN 載入，版本 13.5.0） |
+| `firebase-config.js` | `window.FIREBASE_CONFIG`，目前是 `null`（未啟用同步） |
+| `firestore.rules` | Firestore 安全規則，要貼到 Firebase Console |
 | `docker-compose.yml`、`deploy/nginx.conf` | 之前考慮放 homelab 時加的，目前沒有使用，可以刪 |
 
 ## 網頁功能
@@ -29,10 +32,16 @@
 - **資訊**：一月的天氣和季節活動、區域介紹、匯出／匯入／重置。
 
 ## 資料儲存（重要）
-- 網頁上的編輯只存在**各自裝置的 localStorage**（key：`okinawa-trip-2027`），**不會同步**。
+- 本機一律存在 localStorage（key：`okinawa-trip-2027`）。
+- **Firebase 同步**（`sync.js`）：
+  - 資料放在 Firestore 的 `trips/{同步碼}`。同步碼是 24 字元亂數，**不放在 repo**，透過分享連結 `…/okinawa/#trip=同步碼` 傳給別人。打開後同步碼會存進 localStorage（`okinawa-trip-code`），並從網址列移除。
+  - 規則只允許 get／create／update 長度 ≥ 20 的文件 ID，不能 list、不能 delete。
+  - 雲端格式：`days` 存成 `{d0..d4}`。上傳時只送有變動的欄位（每一天、每個 `prefs.<景點id>` 分開），兩個人同時改不同天不會互相蓋掉。
+  - 備份放在 `trips/{code}/history`，最多每 30 分鐘一份；匯入、重置、還原前會強制先備份。可在「資訊 → 同步 → 查看備份」還原。
+  - `FIREBASE_CONFIG` 是 `null` 或沒有同步碼時，只存在本機（`window.Sync` 不存在）。
+  - `window.FIREBASE_EMULATOR = [host, port]` 是本機測試用的開關。
 - `merge()` 會把新版 `data.js` 裡新增的景點補進舊資料，也會補上預設行程項目的類型。使用者自己設過的類型（`catSet: true`）不會被蓋掉。
-- **注意**：已經存過資料的裝置，不會自動拿到 `data.js` 裡更新的行程內容（只會補新景點和類型）。如果改了預設行程，要請使用者按「重置為預設」，或改用新的 key。
-- 要讓所有人都看到的資料（航班、飯店、行程變更），目前的作法是寫進 `data.js`。
+- 已經存過資料（或已經同步）的行程，不會自動拿到 `data.js` 裡更新的行程內容。啟用同步後，**要改行程請直接在網頁上改**，或改雲端資料，不要只改 `data.js`。
 
 ## 使用者偏好（已排進行程）
 - **想去**：美國村、PARCO CITY、Outlet（使用者說「系町的 outlet」，推測是豐見城的 Ashibinaa，**尚未確認**）、首里城。
@@ -55,15 +64,15 @@
 ## 待辦／未決事項
 1. **航班、住宿還沒訂**。使用者會把資料傳過來，到時寫進 `data.js`（`flightOut`、`flightBack`、`hotels[].name/map/note`），並調整第一天和最後一天的行程時間。
 2. **確認 Outlet**：「系町的 outlet」是不是 Ashibinaa。
-3. **同步功能（討論中，尚未動工）**：使用者希望 ❤️／✕ 和行程能在多個裝置、多人之間同步。兩個方案：
-   - **A. Firebase**：免費、不用顧機器。需要使用者建立 Firebase 專案並提供設定碼。
-   - **B. Homelab**：樹莓派（型號和能不能開機都未確認）或 Mac，搭配 Tailscale Funnel 拿到公開 https 網址（同行的人不用 VPN），再跑一個小型 JSON 同步服務（Docker），加通行碼。網頁連不到時先存在本機。
-     - 風險：旅行期間機器要一直開著，出問題時人在國外沒辦法處理。
-   - 已經問使用者：(1) 樹莓派型號、能不能開機；(2) 最後選 homelab 還是 Firebase。**等使用者回覆**。
+3. **Firebase 同步：程式已完成，等使用者提供設定碼**。
+   - 使用者要做：建立 Firebase 專案 → 建立 Firestore（正式版模式）→ 把 `firestore.rules` 貼到「規則」並發布 → 新增網頁應用程式 → 把 `firebaseConfig` 傳過來。
+   - 拿到之後：填進 `firebase-config.js` 並推上去。再請使用者到網頁「資訊 → 同步 → 建立新的共用行程」，然後把「複製分享連結」傳給同行的人。
+   - 已用 Firestore 模擬器搭配兩個瀏覽器測試：建立、加入、即時同步、同時改不同天、取消偏好、備份還原、規則擋短同步碼，全部通過。
+   - 使用者已決定不用 homelab。
 4. 可以刪掉沒用到的 `docker-compose.yml`、`deploy/`（使用者還沒決定）。
 
 ## 環境限制（Claude Code 雲端環境）
 - 透過 proxy **不能**修改 repo 設定（visibility、Pages），要請使用者自己到 GitHub Settings 操作。
 - 連不到 `*.github.io`，沒辦法直接打開網站確認，只能用 Actions 的 `pages build and deployment` 執行紀錄確認部署成功：
   `gh api "repos/samchang0504-trainer/okinawa/actions/runs?per_page=3"`
-- 本機測試：用 Playwright 開 `file:///…/index.html`。注意 `<dialog>` 的 close 事件是非同步的，按儲存後要等一下才能讀 localStorage。
+- 本機測試：`sync.js` 是 ES module，要用 http 伺服器測試（`python3 -m http.server`），用 `file://` 開會載入失敗。測同步用 `npx firebase emulators:start --only firestore`（需要 Java），再用 Playwright 把 gstatic 的 SDK 請求導到 npm 套件 `firebase@13.5.0` 裡的 `firebase-app.js`／`firebase-firestore.js`。注意 `<dialog>` 的 close 事件是非同步的，按儲存後要等一下才能讀 localStorage。

@@ -131,4 +131,26 @@ const PATCHES = [
       st.prefs['kouri-view'] = 'want';
     },
   },
+  {
+    id: '2026-12-13-flight-times',
+    apply(st) {
+      const [d1, d5] = [st.days[0], st.days[4]];
+      const find = (d, id) => d.items.find(i => i.id === id);
+      const upsert = (d, it) => { const cur = find(d, it.id); cur ? Object.assign(cur, it) : d.items.push(it); };
+      // 1/6：12:25 降落，入境＋領行李＋租車接駁約 1.5 小時
+      upsert(d1, { id: 'd1a', cat: 'move', time: '12:25', title: '抵達那霸機場（12:25 降落）', note: '入境審查、領行李約 40～60 分。先在機場吃點東西或買飲料墊胃，午餐會比較晚。' });
+      upsert(d1, { id: 'd1r', cat: 'move', time: '13:30', title: '搭接駁車・取租車', note: '到國內線航廈 1 樓租車櫃台集合，搭接駁車到營業所約 10～15 分。一月旺季辦手續可能要 30～45 分。帶台灣駕照＋日文譯本＋護照＋訂車確認。' });
+      upsert(d1, { id: 'd1b', cat: 'shop', time: '14:30', title: '瀨長島 Umikaji Terrace', note: '租車營業所大多在豐見城一帶，開過去約 10～15 分。在這裡吃午餐、逛小店、看飛機起降。' });
+      upsert(d1, { id: 'd1c', cat: 'stay', time: '17:00', title: '那霸飯店 Check-in', note: '瀨長島 → 那霸市區約 20 分。先休息一下。' });
+      const d1d = find(d1, 'd1d');
+      if (d1d && d1d.time === '18:00') d1d.time = '18:30';
+      // 1/10：16:50 起飛，14:20 前到機場（起飛前 2.5 小時）
+      upsert(d5, { id: 'd5a', cat: 'stay', time: '09:15', title: '飯店 Check-out', note: '行李直接放車上。' });
+      upsert(d5, { id: 'd5b', cat: 'shop', time: '10:00', title: 'Ashibinaa Outlet（豐見城）', note: '那霸開車約 20 分，10:00 開門。最後採買，退稅在服務中心辦，記得帶護照。' });
+      upsert(d5, { id: 'd5l', cat: 'food', time: '12:00', title: '午餐：Outlet 內', note: '12:45 前吃完出發。' });
+      upsert(d5, { id: 'd5c', cat: 'move', time: '12:50', title: '加油・還車', note: '還車要加滿油，記得留加油收據。Outlet → 加油 → 營業所約 20～30 分，13:20 前到營業所。' });
+      upsert(d5, { id: 'd5d', cat: 'move', time: '13:50', title: '搭接駁車到機場', note: '接駁車約 10～15 分，14:20 前到機場（起飛前 2.5 小時），辦報到、托運行李。' });
+      upsert(d5, { id: 'd5f', cat: 'move', time: '16:50', title: '起飛回台灣', note: '' });
+    },
+  },
 ];

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>沖繩之旅 2027/1/6–1/10</title>
+<style>
+  :root {
+    --sea: #0e7c86; --sea-d: #075a62; --sand: #f7f1e6; --coral: #e8664a;
+    --ink: #1f2a30; --muted: #6b7a80; --line: #e2dccf; --card: #fff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+         background: var(--sand); color: var(--ink); line-height: 1.55; }
+  header { background: linear-gradient(135deg, var(--sea), var(--sea-d)); color: #fff; padding: 28px 20px 18px; }
+  header h1 { margin: 0 0 4px; font-size: 1.7rem; }
+  header .sub { opacity: .9; font-size: .95rem; }
+  .countdown { display: inline-block; margin-top: 10px; background: rgba(255,255,255,.18); padding: 4px 12px; border-radius: 99px; font-size: .9rem; }
+  nav { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); display: flex; overflow-x: auto; }
+  nav button { flex: 1; min-width: 90px; padding: 12px 10px; border: 0; background: none; font-size: .95rem; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+  nav button.active { color: var(--sea-d); border-bottom-color: var(--sea); font-weight: 600; }
+  main { max-width: 900px; margin: 0 auto; padding: 18px 14px 80px; }
+  section { display: none; } section.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .day-head h2 { margin: 0; font-size: 1.15rem; color: var(--sea-d); }
+  .day-theme { font-size: .9rem; color: var(--muted); }
+  .item { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; padding: 10px 0; border-top: 1px dashed var(--line); align-items: start; }
+  .day-head + .item { border-top: 0; }
+  .item .time { font-weight: 600; color: var(--sea); font-variant-numeric: tabular-nums; }
+  .item .title { font-weight: 600; }
+  .item .note { font-size: .88rem; color: var(--muted); white-space: pre-wrap; }
+  .item .acts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
+  .icon { border: 0; background: none; cursor: pointer; font-size: .95rem; padding: 4px 6px; border-radius: 6px; color: var(--muted); }
+  .icon:hover { background: #eef5f5; color: var(--ink); }
+  .empty { color: var(--muted); font-size: .9rem; padding: 8px 0; }
+  .btn { border: 1px solid var(--sea); background: var(--sea); color: #fff; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: .9rem; }
+  .btn.ghost { background: #fff; color: var(--sea-d); }
+  .btn.danger { background: #fff; color: var(--coral); border-color: var(--coral); }
+  .btn.sm { padding: 4px 10px; font-size: .82rem; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tag { display: inline-block; font-size: .75rem; padding: 1px 8px; border-radius: 99px; background: #e6f2f2; color: var(--sea-d); margin-right: 4px; }
+  .tag.n { background: #e8f0e0; color: #4a6b2a; } .tag.c { background: #e6f2f2; color: var(--sea-d); }
+  .tag.s { background: #fbe9e3; color: #a2432c; } .tag.i { background: #ebe6f5; color: #5a4790; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 5px 12px; cursor: pointer; font-size: .85rem; }
+  .filters button.active { background: var(--sea); color: #fff; border-color: var(--sea); }
+  .spot h3 { margin: 0 0 4px; font-size: 1.02rem; }
+  .spot p { margin: 4px 0; font-size: .9rem; }
+  .spot .tip { font-size: .85rem; color: var(--muted); }
+  .spot.want { border-color: var(--sea); box-shadow: 0 0 0 1px var(--sea) inset; }
+  .spot.skip { opacity: .5; }
+  .pref { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .pref button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: .83rem; }
+  .pref button.on-want { background: var(--sea); color: #fff; border-color: var(--sea); }
+  .pref button.on-skip { background: var(--coral); color: #fff; border-color: var(--coral); }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 8px 0 3px; }
+  input, textarea, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  textarea { min-height: 70px; resize: vertical; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } .item { grid-template-columns: 48px 1fr; } .item .acts { grid-column: 1 / -1; } }
+  .check { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); }
+  .check:first-child { border-top: 0; }
+  .check input[type=checkbox] { width: auto; }
+  .check span.done { text-decoration: line-through; color: var(--muted); }
+  .check .grow { flex: 1; }
+  dialog { border: 0; border-radius: 14px; padding: 0; width: min(520px, 94vw); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog form { padding: 18px; }
+  dialog h3 { margin: 0 0 6px; }
+  .muted { color: var(--muted); font-size: .88rem; }
+  .info li { margin: 4px 0; font-size: .92rem; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 99px; font-size: .9rem; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast.show { opacity: .92; }
+  .summary { font-size: .9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌺 沖繩之旅</h1>
+  <div class="sub">2027 / 1 / 6（三）～ 1 / 10（日）・五天四夜</div>
+  <div class="countdown" id="countdown"></div>
+</header>
+
+<nav>
+  <button data-tab="plan" class="active">📅 行程</button>
+  <button data-tab="spots">📍 景點</button>
+  <button data-tab="prep">🧳 準備</button>
+  <button data-tab="info">ℹ️ 資訊</button>
+</nav>
+
+<main>
+  <!-- 行程 -->
+  <section id="plan" class="active">
+    <div class="card muted" id="plan-hint">
+      行程還沒排定。可以先到「📍 景點」標記想去 ❤️／不想去 ✕，再把景點加到某一天；也可以直接在下面每一天新增項目。
+    </div>
+    <div id="days"></div>
+  </section>
+
+  <!-- 景點 -->
+  <section id="spots">
+    <div class="filters" id="area-filters"></div>
+    <div class="card summary" id="pref-summary"></div>
+    <div id="spot-list"></div>
+    <div class="row" style="margin-top:6px"><button class="btn ghost" id="add-spot">＋ 新增自訂景點</button></div>
+  </section>
+
+  <!-- 準備 -->
+  <section id="prep">
+    <div class="card">
+      <h3 style="margin-top:0">✈️ 航班</h3>
+      <div class="grid2">
+        <div><label>去程（1/6）</label><input data-bind="flightOut" placeholder="例：CI120 TPE 07:30 → OKA 10:00"></div>
+        <div><label>回程（1/10）</label><input data-bind="flightBack" placeholder="例：CI121 OKA 11:00 → TPE 11:40"></div>
+      </div>
+      <label>訂位代號／備註</label><input data-bind="flightNote" placeholder="尚未訂">
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">🏨 住宿</h3>
+      <div id="hotels"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">🚗 交通</h3>
+      <label>租車／交通方式</label><input data-bind="car" placeholder="例：OTS 租車，機場取還車">
+      <p class="muted">台灣駕照需先辦「駕照日文譯本」（監理站可辦），租車時與台灣駕照、護照一起出示。</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">✅ 待辦清單</h3>
+      <div id="todos"></div>
+      <div class="row" style="margin-top:8px">
+        <input id="todo-input" placeholder="新增待辦…" style="flex:1">
+        <button class="btn" id="todo-add">新增</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">📝 備註</h3>
+      <textarea data-bind="memo" placeholder="同行人員、預算、想吃的店…"></textarea>
+    </div>
+  </section>
+
+  <!-- 資訊 -->
+  <section id="info">
+    <div class="card">
+      <h3 style="margin-top:0">🌤 一月的沖繩</h3>
+      <ul class="info">
+        <li>氣溫約 15～20°C，常有東北季風，海邊體感偏冷：帶薄外套＋防風外套。</li>
+        <li>不是下水季節（水溫約 21°C），浮潛／潛水要穿防寒衣，海灘以散步、拍照為主。</li>
+        <li><b>賞鯨季</b>（1～3 月）：座頭鯨在慶良間、那霸外海出沒，那霸港出發約 3～4 小時。</li>
+        <li><b>早開櫻花</b>：沖繩的寒緋櫻 1 月中旬起開，1/6～1/10 可能偏早，八重岳、今歸仁城可碰碰運氣。名護櫻花祭通常在 1 月最後一個週末，這趟遇不到。</li>
+        <li><b>首里城正殿</b>已於 2026/11/23 重建完成重新開放，這趟可以看到新的正殿。</li>
+        <li>1/10 是週日，回程日早上記得預留還車、加油、到機場的時間（建議起飛前 2.5 小時到）。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">🗺 區域概念</h3>
+      <ul class="info">
+        <li><span class="tag s">南部</span> 那霸、國際通、首里城、瀨長島、玉泉洞、齋場御嶽。機場在這裡。</li>
+        <li><span class="tag c">中部</span> 北谷美國村、殘波岬、萬座毛（恩納村）、海中道路、永旺來客夢。</li>
+        <li><span class="tag n">北部</span> 美麗海水族館、古宇利島、名護、JUNGLIA、山原、邊戶岬。那霸開車約 1.5～2 小時。</li>
+        <li><span class="tag i">離島</span> 慶良間群島（渡嘉敷／座間味）：那霸泊港搭船。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">💾 關於編輯與儲存</h3>
+      <p class="muted">在這個網頁上的修改會存在<b>你目前這台裝置的瀏覽器</b>裡。要分享給同行的人或換手機時，用下面的「匯出」存成檔案，對方再「匯入」即可。</p>
+      <div class="row">
+        <button class="btn" id="export">⬇️ 匯出行程</button>
+        <button class="btn ghost" id="import">⬆️ 匯入行程</button>
+        <button class="btn danger" id="reset">重置為預設</button>
+        <input type="file" id="import-file" accept="application/json" hidden>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="item-dlg">
+  <form method="dialog" id="item-form">
+    <h3 id="item-dlg-title">新增行程</h3>
+    <div class="grid2">
+      <div><label>日期</label><select name="day" id="item-day"></select></div>
+      <div><label>時間</label><input name="time" type="time"></div>
+    </div>
+    <label>項目</label><input name="title" required placeholder="例：美麗海水族館">
+    <label>備註</label><textarea name="note" placeholder="地址、門票、訂位…"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn ghost" value="cancel" formnovalidate>取消</button>
+      <button class="btn" value="ok">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="theme-dlg">
+  <form method="dialog" id="theme-form">
+    <h3>這天的主題</h3>
+    <input name="theme" placeholder="例：北部・水族館＋古宇利島">
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn ghost" value="cancel" formnovalidate>取消</button>
+      <button class="btn" value="ok">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="spot-dlg">
+  <form method="dialog" id="spot-form">
+    <h3>新增自訂景點</h3>
+    <label>名稱</label><input name="name" required>
+    <label>區域</label>
+    <select name="area"><option value="s">南部</option><option value="c">中部</option><option value="n">北部</option><option value="i">離島</option></select>
+    <label>說明</label><textarea name="desc"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn ghost" value="cancel" formnovalidate>取消</button>
+      <button class="btn" value="ok">新增</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+const KEY = 'okinawa-trip-2027';
+const AREAS = { s: '南部', c: '中部', n: '北部', i: '離島' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+let state = load();
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && saved.days) return merge(saved);
+  } catch (e) {}
+  return structuredClone(DEFAULT_DATA);
+}
+// 讓新版預設資料裡新增的景點，也會出現在已存過資料的裝置上
+function merge(saved) {
+  const ids = new Set(saved.spots.map(s => s.id));
+  DEFAULT_DATA.spots.forEach(s => { if (!ids.has(s.id)) saved.spots.push(structuredClone(s)); });
+  saved.prefs ||= {};
+  saved.todos ||= [];
+  saved.hotels ||= structuredClone(DEFAULT_DATA.hotels);
+  return saved;
+}
+function save(msg) {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  if (msg) toast(msg);
+}
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+/* ---------- 分頁 ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('active', s.id === b.dataset.tab));
+  scrollTo(0, 0);
+});
+
+/* ---------- 倒數 ---------- */
+(function () {
+  const start = new Date('2027-01-06T00:00:00+09:00'), end = new Date('2027-01-11T00:00:00+09:00'), now = new Date();
+  const d = Math.ceil((start - now) / 864e5);
+  $('#countdown').textContent = now < start ? `⏳ 倒數 ${d} 天` : now < end ? '🏝 旅途中！' : '🏠 旅程結束，下次見';
+})();
+
+/* ---------- 行程 ---------- */
+function renderDays() {
+  const hasItems = state.days.some(d => d.items.length);
+  $('#plan-hint').style.display = hasItems ? 'none' : '';
+  $('#days').innerHTML = state.days.map((d, di) => {
+    const items = [...d.items].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+    return `<div class="card">
+      <div class="day-head">
+        <h2>Day ${di + 1}・${esc(d.label)}</h2>
+        <span class="day-theme">${esc(d.theme || '')} <button class="icon" title="編輯主題" data-theme="${di}">✏️</button></span>
+      </div>
+      ${items.length ? items.map(it => `
+        <div class="item">
+          <div class="time">${esc(it.time || '—')}</div>
+          <div><div class="title">${esc(it.title)}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}</div>
+          <div class="acts">
+            <button class="icon" title="編輯" data-edit="${di}:${it.id}">✏️</button>
+            <button class="icon" title="刪除" data-del="${di}:${it.id}">🗑</button>
+          </div>
+        </div>`).join('') : '<div class="empty">尚無行程</div>'}
+      <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-add="${di}">＋ 新增</button></div>
+    </div>`;
+  }).join('');
+}
+
+$('#days').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.add) openItem(+b.dataset.add);
+  if (b.dataset.edit) { const [di, id] = b.dataset.edit.split(':'); openItem(+di, id); }
+  if (b.dataset.del) {
+    const [di, id] = b.dataset.del.split(':'); const d = state.days[+di];
+    const it = d.items.find(x => x.id === id);
+    if (confirm(`刪除「${it.title}」？`)) { d.items = d.items.filter(x => x.id !== id); save('已刪除'); renderDays(); }
+  }
+  if (b.dataset.theme) {
+    const di = +b.dataset.theme, f = $('#theme-form');
+    f.theme.value = state.days[di].theme || '';
+    $('#theme-dlg').onclose = () => {
+      if ($('#theme-dlg').returnValue !== 'ok') return;
+      state.days[di].theme = f.theme.value.trim(); save('已儲存'); renderDays();
+    };
+    $('#theme-dlg').showModal();
+  }
+});
+
+$('#item-day').innerHTML = DEFAULT_DATA.days.map((d, i) => `<option value="${i}">Day ${i + 1}・${d.label}</option>`).join('');
+
+function openItem(di, id, preset) {
+  const f = $('#item-form'), dlg = $('#item-dlg');
+  const it = id ? state.days[di].items.find(x => x.id === id) : null;
+  $('#item-dlg-title').textContent = it ? '編輯行程' : '新增行程';
+  f.day.value = di; f.time.value = it?.time || ''; f.title.value = it?.title || preset?.title || ''; f.note.value = it?.note || preset?.note || '';
+  dlg.onclose = () => {
+    if (dlg.returnValue !== 'ok') return;
+    const data = { id: it?.id || uid(), time: f.time.value, title: f.title.value.trim(), note: f.note.value.trim() };
+    if (!data.title) return;
+    if (it) state.days[di].items = state.days[di].items.filter(x => x.id !== it.id);
+    state.days[+f.day.value].items.push(data);
+    save('已儲存'); renderDays();
+  };
+  dlg.returnValue = ''; dlg.showModal();
+}
+
+/* ---------- 景點 ---------- */
+let areaFilter = 'all';
+function renderFilters() {
+  const opts = { all: '全部', want: '❤️ 想去', ...AREAS };
+  $('#area-filters').innerHTML = Object.entries(opts).map(([k, v]) => `<button data-f="${k}" class="${k === areaFilter ? 'active' : ''}">${v}</button>`).join('');
+}
+$('#area-filters').onclick = e => { const b = e.target.closest('button'); if (!b) return; areaFilter = b.dataset.f; renderFilters(); renderSpots(); };
+
+function renderSpots() {
+  const want = state.spots.filter(s => state.prefs[s.id] === 'want'), skip = state.spots.filter(s => state.prefs[s.id] === 'skip');
+  $('#pref-summary').innerHTML = `<b>❤️ 想去 ${want.length}</b>：${want.map(s => esc(s.name)).join('、') || '—'}<br><b>✕ 不想去 ${skip.length}</b>：${skip.map(s => esc(s.name)).join('、') || '—'}`;
+  const list = state.spots.filter(s => areaFilter === 'all' || (areaFilter === 'want' ? state.prefs[s.id] === 'want' : s.area === areaFilter));
+  $('#spot-list').innerHTML = list.map(s => {
+    const p = state.prefs[s.id];
+    return `<div class="card spot ${p || ''}">
+      <h3><span class="tag ${s.area}">${AREAS[s.area]}</span>${esc(s.name)}</h3>
+      <p>${esc(s.desc)}</p>
+      ${s.tip ? `<p class="tip">💡 ${esc(s.tip)}</p>` : ''}
+      <div class="pref">
+        <button data-want="${s.id}" class="${p === 'want' ? 'on-want' : ''}">❤️ 想去</button>
+        <button data-skip="${s.id}" class="${p === 'skip' ? 'on-skip' : ''}">✕ 不想去</button>
+        <button data-addspot="${s.id}">＋ 加到行程</button>
+        ${s.custom ? `<button data-rmspot="${s.id}">🗑 刪除</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty">沒有符合的景點</div>';
+}
+$('#spot-list').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const toggle = (id, v) => { state.prefs[id] = state.prefs[id] === v ? undefined : v; save(); renderSpots(); };
+  if (b.dataset.want) toggle(b.dataset.want, 'want');
+  if (b.dataset.skip) toggle(b.dataset.skip, 'skip');
+  if (b.dataset.addspot) { const s = state.spots.find(x => x.id === b.dataset.addspot); openItem(0, null, { title: s.name, note: s.tip || '' }); }
+  if (b.dataset.rmspot && confirm('刪除這個自訂景點？')) { state.spots = state.spots.filter(x => x.id !== b.dataset.rmspot); save('已刪除'); renderSpots(); }
+};
+$('#add-spot').onclick = () => {
+  const f = $('#spot-form'), dlg = $('#spot-dlg'); f.reset();
+  dlg.onclose = () => {
+    if (dlg.returnValue !== 'ok' || !f.name.value.trim()) return;
+    state.spots.push({ id: 'c-' + uid(), name: f.name.value.trim(), area: f.area.value, desc: f.desc.value.trim(), custom: true });
+    save('已新增'); renderSpots();
+  };
+  dlg.returnValue = ''; dlg.showModal();
+};
+
+/* ---------- 準備 ---------- */
+document.querySelectorAll('[data-bind]').forEach(el => {
+  el.value = state[el.dataset.bind] || '';
+  el.addEventListener('change', () => { state[el.dataset.bind] = el.value; save('已儲存'); });
+});
+function renderHotels() {
+  $('#hotels').innerHTML = state.hotels.map((h, i) => `
+    <div class="grid2" style="margin-bottom:6px">
+      <div><label>${esc(h.night)}</label><input data-hotel="${i}" data-k="name" value="${esc(h.name)}" placeholder="飯店名稱（尚未訂）"></div>
+      <div><label>地址／訂房代號</label><input data-hotel="${i}" data-k="note" value="${esc(h.note)}" placeholder=""></div>
+    </div>`).join('');
+}
+$('#hotels').addEventListener('change', e => {
+  const el = e.target; if (!el.dataset.hotel) return;
+  state.hotels[+el.dataset.hotel][el.dataset.k] = el.value; save('已儲存');
+});
+function renderTodos() {
+  $('#todos').innerHTML = state.todos.map((t, i) => `
+    <div class="check">
+      <input type="checkbox" data-todo="${i}" ${t.done ? 'checked' : ''}>
+      <span class="grow ${t.done ? 'done' : ''}">${esc(t.text)}</span>
+      <button class="icon" data-rmtodo="${i}" title="刪除">🗑</button>
+    </div>`).join('') || '<div class="empty">沒有待辦</div>';
+}
+$('#todos').addEventListener('click', e => {
+  const el = e.target;
+  if (el.dataset.todo !== undefined) { state.todos[+el.dataset.todo].done = el.checked; save(); renderTodos(); }
+  const b = el.closest('[data-rmtodo]');
+  if (b) { state.todos.splice(+b.dataset.rmtodo, 1); save(); renderTodos(); }
+});
+function addTodo() {
+  const v = $('#todo-input').value.trim(); if (!v) return;
+  state.todos.push({ text: v, done: false }); $('#todo-input').value = ''; save('已新增'); renderTodos();
+}
+$('#todo-add').onclick = addTodo;
+$('#todo-input').onkeydown = e => { if (e.key === 'Enter') addTodo(); };
+
+/* ---------- 匯出／匯入 ---------- */
+$('#export').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `okinawa-trip-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+};
+$('#import').onclick = () => $('#import-file').click();
+$('#import-file').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data.days) throw 0;
+    if (!confirm('匯入會覆蓋這台裝置目前的行程，確定？')) return;
+    state = merge(data); save('匯入完成'); renderAll();
+  } catch { alert('檔案格式不正確'); }
+  e.target.value = '';
+};
+$('#reset').onclick = () => {
+  if (!confirm('清除這台裝置上的所有修改，回到預設內容？')) return;
+  localStorage.removeItem(KEY); state = structuredClone(DEFAULT_DATA); renderAll(); toast('已重置');
+};
+
+function renderAll() {
+  renderDays(); renderFilters(); renderSpots(); renderHotels(); renderTodos();
+  document.querySelectorAll('[data-bind]').forEach(el => el.value = state[el.dataset.bind] || '');
+}
+renderAll();
+</script>
+</body>
+</html>

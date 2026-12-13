@@ -286,7 +286,7 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved && saved.days) return merge(saved);
   } catch (e) {}
-  return structuredClone(DEFAULT_DATA);
+  return merge(structuredClone(DEFAULT_DATA));
 }
 // 讓新版預設資料裡新增的景點，也會出現在已存過資料的裝置上
 function merge(saved) {
@@ -299,6 +299,13 @@ function merge(saved) {
   const defCat = {};
   DEFAULT_DATA.days.forEach(d => d.items.forEach(it => { if (it.cat) defCat[it.id] = it.cat; }));
   saved.days.forEach(d => d.items.forEach(it => { if (!it.cat && !it.catSet && defCat[it.id]) it.cat = defCat[it.id]; }));
+  // 套用還沒套用過的行程更新包
+  saved.patches ||= [];
+  (typeof PATCHES !== 'undefined' ? PATCHES : []).forEach(p => {
+    if (saved.patches.includes(p.id)) return;
+    try { p.apply(saved); } catch (e) { console.warn('patch 失敗', p.id, e); }
+    saved.patches.push(p.id);
+  });
   return saved;
 }
 function save(msg) {
@@ -373,9 +380,9 @@ function renderDays() {
         <span class="day-theme">${esc(d.theme || '')} <button class="icon" title="編輯主題" data-theme="${di}">✏️</button></span>
       </div>
       ${items.length ? items.map(it => `
-        <div class="item${it.cat === 'food' && it.resv === 'no' ? ' unbooked' : ''}">
+        <div class="item${it.cat === 'food' && (!it.resv || it.resv === 'no') ? ' unbooked' : ''}">
           <div class="time">${esc(it.time || '—')}</div>
-          <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點', stay: '住宿', move: '交通' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${esc(it.title)}${it.cat === 'food' && RESV[it.resv] ? `<span class="resv ${it.resv}">${RESV[it.resv]}</span>` : ''}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}</div>
+          <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點', stay: '住宿', move: '交通' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${esc(it.title)}${it.cat === 'food' ? (RESV[it.resv] ? `<span class="resv ${it.resv}">${RESV[it.resv]}</span>` : '<span class="resv no">❓ 未選訂位</span>') : ''}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}</div>
           <div class="acts">
             <button class="icon" title="編輯" data-edit="${di}:${it.id}">✏️</button>
             <button class="icon" title="刪除" data-del="${di}:${it.id}">🗑</button>
@@ -532,7 +539,7 @@ $('#import-file').onchange = async e => {
 $('#reset').onclick = async () => {
   if (!confirm(window.Sync ? '共用行程會回到預設內容（所有人都會看到，目前內容會先備份），確定？' : '清除這台裝置上的所有修改，回到預設內容？')) return;
   await window.Sync?.backup();
-  state = structuredClone(DEFAULT_DATA); save('已重置'); renderAll();
+  state = merge(structuredClone(DEFAULT_DATA)); save('已重置'); renderAll();
 };
 
 function renderAll() {

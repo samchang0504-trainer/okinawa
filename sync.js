@@ -102,6 +102,8 @@ async function onSnap(snap) {
     App.applyRemote(data);
     if (!first) App.toast('☁️ 行程已更新');
   }
+  // merge 補上的新景點或行程更新包，要寫回共用行程
+  push();   // 沒有差異時 push 不會送出任何東西
   setStatus(snap.metadata.fromCache && !navigator.onLine ? 'offline' : 'ok');
 }
 

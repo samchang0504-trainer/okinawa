@@ -100,3 +100,35 @@ const DEFAULT_DATA = {
     { id: 'kerama', area: 'i', name: '慶良間群島（渡嘉敷島／座間味島）', desc: '世界級的「慶良間藍」海水，可搭船一日遊；冬天可結合賞鯨。', tip: '高速船約 35～50 分鐘，冬天風浪大可能停航。' },
   ],
 };
+
+// 行程更新包：每個只會套用一次（記錄在 state.patches），會同步到共用行程。
+// 只動相關的項目，其他人改過的內容（訂位狀態、備註等）都保留。
+const PATCHES = [
+  {
+    id: '2026-12-13-ryukyumura-kouri',
+    apply(st) {
+      const [d2, d3] = [st.days[1], st.days[2]];
+      const find = (d, id) => d.items.find(i => i.id === id);
+      const upsert = (d, it) => { const cur = find(d, it.id); cur ? Object.assign(cur, it) : d.items.push(it); };
+      // 1/7 下午：新都心 → PARCO CITY
+      const parcoNote = '首里 → PARCO 約 25 分。沖繩最大的海景購物中心之一，品牌多、美食街選擇多，可退稅、免費停車。逛累可回飯店休息。';
+      const d2d = find(d2, 'd2d');
+      if (d2d) Object.assign(d2d, { title: 'SAN-A 浦添西海岸 PARCO CITY', note: parcoNote, cat: 'shop' });
+      else d2.items.push({ id: 'd2p', cat: 'shop', catSet: true, time: '14:00', title: 'SAN-A 浦添西海岸 PARCO CITY', note: parcoNote });
+      if (/新都心/.test(d2.theme || '')) d2.theme = '首里城（景點）＋PARCO CITY 購物';
+      const d2e = find(d2, 'd2e');
+      if (d2e && /新都心/.test(d2e.title)) d2e.title = '晚餐：PARCO 周邊或回國際通';
+      // 1/8：琉球村 → 古宇利大橋南端觀景台 → 美國村
+      d3.items = d3.items.filter(i => i.id !== 'd3b');
+      d3.theme = '琉球村＋古宇利大橋＋美國村';
+      upsert(d3, { id: 'd3a', cat: 'move', time: '09:00', title: '那霸出發', note: '往恩納村約 1 小時（走沖繩自動車道較快）。' });
+      upsert(d3, { id: 'd3r', cat: 'sight', time: '10:00', title: '琉球村', note: '重現傳統琉球村落，看太鼓表演、穿琉裝、手作體驗。約 1.5～2 小時，以平路為主。' });
+      upsert(d3, { id: 'd3l', cat: 'food', time: '12:00', title: '午餐：名護周邊', note: '琉球村 → 名護約 40 分。' });
+      upsert(d3, { id: 'd3k', cat: 'sight', time: '13:30', title: '古宇利大橋南端觀景台', note: '名護 → 屋我地島約 30 分。拍整座大橋和海景，停留 20～30 分，有停車場和廁所。冬天風大，帶外套。' });
+      const d3c = find(d3, 'd3c');
+      if (d3c) Object.assign(d3c, { time: '15:30', note: '古宇利 → 美國村約 1 小時 10 分。美式街區、摩天輪、海邊步道，傍晚看夕陽（1 月日落約 17:50）。' });
+      st.prefs['ryukyumura'] = 'want';
+      st.prefs['kouri-view'] = 'want';
+    },
+  },
+];

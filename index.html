@@ -143,7 +143,10 @@
       <div class="grid2">
         <div><label>去程（1/6）</label><input data-bind="flightOut" placeholder="航班＋時間，例：CI120 桃園 07:30 → 那霸 10:00"></div>
         <div><label>回程（1/10）</label><input data-bind="flightBack" placeholder="例：CI121 那霸 11:00 → 桃園 11:40"></div>
+        <div><label>🛬 抵達那霸時間（1/6）</label><input type="time" id="arrive-time"></div>
+        <div><label>🛫 那霸起飛時間（1/10）</label><input type="time" id="depart-time"></div>
       </div>
+      <p class="muted" style="margin:6px 0 0">改抵達／起飛時間後，第一天／第五天的行程會整天跟著往前或往後移（會先讓你確認）。</p>
       <label>訂位代號／備註</label><input data-bind="flightNote" placeholder="尚未訂">
     </div>
     <div class="card">
@@ -353,11 +356,16 @@ addEventListener('resize', setTopbarH);
 /* ---------- 標題：航班＋住宿 ---------- */
 const TBD = '<span class="tbd">待定</span>';
 const mapUrl = h => /^https?:\/\//.test(h.map || '') ? h.map : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(h.name);
+function flightLine(text, time, verb) {
+  const t = time ? `<b>${esc(time)}</b> ${verb}` : '';
+  if (text) return esc(text) + (t && !text.includes(time) ? `（${t}）` : '');
+  return t ? `${t}・航班 ${TBD}` : TBD;
+}
 function renderHeader() {
   const seen = new Set(), hotels = state.hotels.filter(h => h.name?.trim() && !seen.has(h.name.trim()) && seen.add(h.name.trim()));
   $('#trip-info').innerHTML = `
-    <dt>✈️ 去程 1/6</dt><dd>${state.flightOut ? esc(state.flightOut) : TBD}</dd>
-    <dt>✈️ 回程 1/10</dt><dd>${state.flightBack ? esc(state.flightBack) : TBD}</dd>
+    <dt>✈️ 去程 1/6</dt><dd>${flightLine(state.flightOut, state.arriveTime, '抵達')}</dd>
+    <dt>✈️ 回程 1/10</dt><dd>${flightLine(state.flightBack, state.departTime, '起飛')}</dd>
     <dt>🛌 住宿</dt><dd>${hotels.length ? hotels.map(h => `<a href="${esc(mapUrl(h))}" target="_blank" rel="noopener">${esc(h.name)}</a> 📍`).join('<br>') : TBD}</dd>`;
 }
 
@@ -518,6 +526,32 @@ function addTodo() {
 $('#todo-add').onclick = addTodo;
 $('#todo-input').onkeydown = e => { if (e.key === 'Enter') addTodo(); };
 
+/* ---------- 航班時間連動行程 ---------- */
+const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const toTime = m => { m = Math.max(0, Math.min(23 * 60 + 59, m)); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const shiftT = (t, d) => toTime(toMin(t) + d);
+function onFlightTime(key, di, verb) {
+  const el = $(key === 'arriveTime' ? '#arrive-time' : '#depart-time'), nv = el.value, old = state[key];
+  if (!nv || nv === old) return;
+  const day = state.days[di];
+  if (old && day.items.some(i => i.time)) {
+    const delta = toMin(nv) - toMin(old);
+    const list = [...day.items].filter(i => i.time).sort((a, b) => a.time.localeCompare(b.time))
+      .map(i => `${i.time} → ${shiftT(i.time, delta)}　${i.title}`).join('\n');
+    const msg = `${verb}時間 ${old} → ${nv}\n要把 ${day.label} 的行程一起${delta > 0 ? '往後' : '往前'}移 ${Math.abs(delta)} 分鐘嗎？\n\n${list}\n\n請留意店家營業時間（例如 Ashibinaa 10:00 開門）。\n按「取消」只更新時間，不動行程。`;
+    if (confirm(msg)) {
+      day.items.forEach(i => {
+        if (i.time) i.time = shiftT(i.time, delta);
+        i.title = i.title.replace(old, nv);
+        if (i.note) i.note = i.note.replace(/(\d{1,2}:\d{2})(?=\s?前)/g, t => shiftT(t.padStart(5, '0'), delta));
+      });
+    }
+  }
+  state[key] = nv; save('已儲存'); renderAll();
+}
+$('#arrive-time').addEventListener('change', () => onFlightTime('arriveTime', 0, '抵達'));
+$('#depart-time').addEventListener('change', () => onFlightTime('departTime', 4, '起飛'));
+
 /* ---------- 匯出／匯入 ---------- */
 $('#export').onclick = () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -547,6 +581,8 @@ function renderAll() {
   renderHeader(); renderDatebar(); renderDays(); renderFilters(); renderSpots(); renderTodos();
   if (!$('#hotels').contains(focus)) renderHotels();
   document.querySelectorAll('[data-bind]').forEach(el => { if (el !== focus) el.value = state[el.dataset.bind] || ''; });
+  if ($('#arrive-time') !== focus) $('#arrive-time').value = state.arriveTime || '';
+  if ($('#depart-time') !== focus) $('#depart-time').value = state.departTime || '';
 }
 // 給 sync.js 使用
 window.App = {

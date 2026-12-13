@@ -153,4 +153,11 @@ const PATCHES = [
       upsert(d5, { id: 'd5f', cat: 'move', time: '16:50', title: '起飛回台灣', note: '' });
     },
   },
+  {
+    id: '2026-12-13-flight-anchor',
+    apply(st) {
+      st.arriveTime ||= '12:25';
+      st.departTime ||= '16:50';
+    },
+  },
 ];

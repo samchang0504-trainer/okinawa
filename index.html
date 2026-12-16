@@ -3,118 +3,185 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&display=swap">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>沖繩之旅 2027/1/6–1/10</title>
 <style>
+  /* 和風極簡：和紙白＋墨黑＋朱紅 */
   :root {
-    --sea: #0e7c86; --sea-d: #075a62; --sand: #f7f1e6; --coral: #e8664a;
-    --ink: #1f2a30; --muted: #6b7a80; --line: #e2dccf; --card: #fff;
+    --paper: #f3efe6; --paper-2: #fbf9f4; --ink: #111111; --ink-2: #2b2b2b;
+    --muted: #6b665d; --hair: rgba(17,17,17,.14); --shu: #c8102e; --shu-soft: #fbe4e1;
+    --serif: "Noto Serif TC", "Noto Serif JP", "Songti TC", "PMingLiU", serif;
+    --sans: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    /* 舊變數名稱沿用到新色系 */
+    --sea: var(--ink); --sea-d: var(--ink); --sand: var(--paper); --coral: var(--shu); --line: var(--hair); --card: var(--paper-2);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-         background: var(--sand); color: var(--ink); line-height: 1.55; }
-  header { background: linear-gradient(135deg, var(--sea), var(--sea-d)); color: #fff; padding: 28px 20px 18px; }
-  header h1 { margin: 0 0 4px; font-size: 1.7rem; }
-  header .sub { opacity: .9; font-size: .95rem; }
-  .trip-info { margin-top: 12px; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: .9rem; max-width: 560px; }
-  .trip-info dt { opacity: .85; white-space: nowrap; }
-  .trip-info dd { margin: 0; }
-  .trip-info a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-  .trip-info .tbd { display: inline-block; background: rgba(255,255,255,.18); padding: 0 8px; border-radius: 99px; font-size: .82rem; }
-  .countdown { display: inline-block; margin-top: 10px; background: rgba(255,255,255,.18); padding: 4px 12px; border-radius: 99px; font-size: .9rem; }
-  .topbar { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 2px 6px rgba(0,0,0,.04); }
-  nav { display: flex; overflow-x: auto; }
-  .datebar { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; border-top: 1px solid var(--line); justify-content: center; }
-  .datebar button { flex: 0 0 auto; border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 12px; font-size: .85rem; cursor: pointer; color: var(--ink); line-height: 1.3; }
-  .datebar button small { display: block; font-size: .7rem; color: var(--muted); }
-  .datebar button.active { background: var(--sea); border-color: var(--sea); color: #fff; }
-  .datebar button.active small { color: rgba(255,255,255,.85); }
+  ::selection { background: var(--shu); color: #fff; }
+  body { margin: 0; font-family: var(--sans); background: var(--paper); color: var(--ink); line-height: 1.65; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: .06em; }
+
+  /* ---- 標題區：墨黑 ---- */
+  header { background: var(--ink); color: var(--paper); padding: 34px 22px 22px; position: relative; overflow: hidden; }
+  header::after { content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: var(--shu); opacity: .95; }
+  .hd { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; }
+  .eyebrow { font-size: .72rem; letter-spacing: .4em; color: rgba(243,239,230,.6); margin-bottom: 6px; }
+  header h1 { margin: 0; font-size: 2.6rem; font-weight: 900; line-height: 1.15; letter-spacing: .14em; }
+  header h1 span { font-size: 1.2rem; font-weight: 600; margin-left: .3em; letter-spacing: .3em; }
+  header .sub { margin-top: 8px; font-family: var(--serif); font-size: .95rem; letter-spacing: .12em; color: rgba(243,239,230,.85); }
+  .hanko { position: absolute; z-index: 2; right: 22px; top: 30px; width: 54px; height: 54px; border: 2px solid var(--paper); color: var(--paper); font-family: var(--serif); font-weight: 900; font-size: 1.05rem; line-height: 1.05; display: grid; place-items: center; text-align: center; transform: rotate(4deg); }
+  .trip-info { position: relative; z-index: 1; max-width: 900px; margin: 20px auto 0; display: grid; grid-template-columns: auto 1fr; gap: 0 16px; font-size: .9rem; border-top: 1px solid rgba(243,239,230,.25); }
+  .trip-info dt, .trip-info dd { padding: 7px 0; border-bottom: 1px solid rgba(243,239,230,.25); margin: 0; }
+  .trip-info dt { color: rgba(243,239,230,.6); white-space: nowrap; font-size: .82rem; letter-spacing: .1em; }
+  .trip-info b { font-family: var(--serif); font-size: 1.05rem; }
+  .trip-info a { color: var(--paper); text-decoration: none; border-bottom: 1px solid var(--shu); }
+  .trip-info .tbd { display: inline-block; border: 1px solid rgba(243,239,230,.5); padding: 0 8px; font-size: .78rem; letter-spacing: .1em; }
+  .hd-foot { position: relative; z-index: 1; max-width: 900px; margin: 16px auto 0; display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+  .countdown { font-size: .88rem; letter-spacing: .1em; color: rgba(243,239,230,.85); }
+  .countdown b { font-family: var(--serif); font-size: 2rem; font-weight: 900; color: var(--paper); margin: 0 .15em; }
+  header .sync-status { font-size: .78rem; padding: 2px 10px; border: 1px solid rgba(243,239,230,.35); color: rgba(243,239,230,.85); letter-spacing: .08em; }
+  header .sync-status[data-s=error] { border-color: var(--shu); background: var(--shu); color: #fff; }
+
+  /* ---- 固定列 ---- */
+  .topbar { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--ink); }
+  nav { display: flex; overflow-x: auto; max-width: 900px; margin: 0 auto; }
+  nav button { flex: 1; min-width: 80px; padding: 13px 8px 11px; border: 0; background: none; font-family: var(--serif); font-size: .98rem; letter-spacing: .3em; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+  nav button.active { color: var(--ink); font-weight: 700; border-bottom-color: var(--shu); }
+  .datebar { display: flex; gap: 0; overflow-x: auto; border-top: 1px solid var(--hair); max-width: 900px; margin: 0 auto; }
+  .datebar button { flex: 1 1 0; border: 0; border-left: 1px solid var(--hair); background: none; padding: 7px 2px 6px; font-family: var(--serif); font-size: 1rem; font-weight: 700; cursor: pointer; color: var(--ink); line-height: 1.2; }
+  .datebar button:first-child { border-left: 0; }
+  .datebar button small { display: block; font-family: var(--sans); font-size: .68rem; font-weight: 400; color: var(--muted); letter-spacing: .1em; }
+  .datebar button.active { background: var(--ink); color: var(--paper); }
+  .datebar button.active small { color: rgba(243,239,230,.7); }
   .day-card { scroll-margin-top: var(--topbar-h, 110px); }
-  @media (max-width: 560px) { .datebar { gap: 4px; padding: 7px 8px; } .datebar button { flex: 1 1 0; padding: 4px 2px; font-size: .8rem; } }
-  nav button { flex: 1; min-width: 90px; padding: 12px 10px; border: 0; background: none; font-size: .95rem; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
-  nav button.active { color: var(--sea-d); border-bottom-color: var(--sea); font-weight: 600; }
-  main { max-width: 900px; margin: 0 auto; padding: 18px 14px 80px; }
+
+  main { max-width: 900px; margin: 0 auto; padding: 26px 16px 90px; }
   section { display: none; } section.active { display: block; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
-  .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .day-head h2 { margin: 0; font-size: 1.15rem; color: var(--sea-d); }
-  .day-theme { font-size: .9rem; color: var(--muted); }
-  .item { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; padding: 10px 0; border-top: 1px dashed var(--line); align-items: start; }
+
+  /* ---- 卡片 ---- */
+  .card { background: var(--paper-2); border: 1px solid var(--ink); border-radius: 0; padding: 18px 18px; margin-bottom: 22px; }
+  .card h3 { font-size: 1.08rem; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--hair); }
+  .day-card { padding-top: 0; }
+  .day-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 -18px 4px; padding: 14px 18px 12px; border-bottom: 1px solid var(--ink); }
+  .day-head h2 { margin: 0; display: flex; align-items: baseline; gap: 12px; }
+  .day-head .dnum { font-size: 2.2rem; font-weight: 900; color: var(--shu); line-height: 1; letter-spacing: 0; }
+  .day-head .ddate { font-size: 1.25rem; color: var(--ink); }
+  .day-head .ddate small { font-size: .85rem; color: var(--muted); margin-left: 2px; }
+  .day-theme { font-size: .85rem; color: var(--ink-2); letter-spacing: .08em; }
+
+  /* ---- 行程項目 ---- */
+  .item { display: grid; grid-template-columns: 62px 1fr auto; gap: 12px; padding: 14px 0; border-top: 1px solid var(--hair); align-items: start; }
   .day-head + .item { border-top: 0; }
-  .item .time { font-weight: 600; color: var(--sea); font-variant-numeric: tabular-nums; }
-  .item .title { font-weight: 600; }
-  .item .note { font-size: .88rem; color: var(--muted); white-space: pre-wrap; }
+  .item .time { font-family: var(--serif); font-weight: 700; font-size: 1.02rem; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .item .title { font-weight: 700; font-size: 1.02rem; }
+  .item .note { font-size: .86rem; color: var(--muted); white-space: pre-wrap; margin-top: 2px; }
   .item .acts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
-  .icon { border: 0; background: none; cursor: pointer; font-size: .95rem; padding: 4px 6px; border-radius: 6px; color: var(--muted); }
-  .icon:hover { background: #eef5f5; color: var(--ink); }
-  .empty { color: var(--muted); font-size: .9rem; padding: 8px 0; }
-  .btn { border: 1px solid var(--sea); background: var(--sea); color: #fff; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: .9rem; }
-  .btn.ghost { background: #fff; color: var(--sea-d); }
-  .btn.danger { background: #fff; color: var(--coral); border-color: var(--coral); }
-  .btn.sm { padding: 4px 10px; font-size: .82rem; }
+  .item .emo { margin-right: 6px; }
+  .item.unbooked { border: 2px solid var(--shu); background: var(--shu-soft); padding: 12px 10px; margin: 8px -10px; }
+  .item.unbooked .time { color: var(--shu); }
+  .item.unbooked + .item { border-top: 0; }
+  .resv { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 8px; margin-left: 8px; vertical-align: 2px; letter-spacing: .06em; font-family: var(--sans); }
+  .resv.no { background: var(--shu); color: #fff; }
+  .resv.yes { border: 1px solid var(--ink); color: var(--ink); }
+  .resv.none { color: var(--muted); border: 1px solid var(--hair); }
+
+  .icon { border: 0; background: none; cursor: pointer; font-size: .92rem; padding: 4px 6px; color: var(--muted); filter: grayscale(1); }
+  .icon:hover { background: var(--ink); filter: none; }
+  .empty { color: var(--muted); font-size: .88rem; padding: 10px 0; letter-spacing: .1em; }
+
+  /* ---- 按鈕 ---- */
+  .btn { border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 8px 16px; border-radius: 0; cursor: pointer; font-size: .88rem; letter-spacing: .12em; font-family: var(--sans); }
+  .btn:hover { background: var(--shu); border-color: var(--shu); color: #fff; }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .btn.danger { background: transparent; color: var(--shu); border-color: var(--shu); }
+  .btn.danger:hover { background: var(--shu); color: #fff; }
+  .btn.sm { padding: 4px 12px; font-size: .8rem; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .tag { display: inline-block; font-size: .75rem; padding: 1px 8px; border-radius: 99px; background: #e6f2f2; color: var(--sea-d); margin-right: 4px; }
-  .tag.n { background: #e8f0e0; color: #4a6b2a; } .tag.c { background: #e6f2f2; color: var(--sea-d); }
-  .tag.s { background: #fbe9e3; color: #a2432c; } .tag.i { background: #ebe6f5; color: #5a4790; }
-  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-  .filters button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 5px 12px; cursor: pointer; font-size: .85rem; }
-  .filters button.active { background: var(--sea); color: #fff; border-color: var(--sea); }
-  .spot h3 { margin: 0 0 4px; font-size: 1.02rem; }
+
+  /* ---- 景點 ---- */
+  .tag { display: inline-block; font-size: .7rem; padding: 0 7px; border: 1px solid var(--ink); color: var(--ink); margin-right: 8px; vertical-align: 3px; font-family: var(--sans); font-weight: 500; letter-spacing: .1em; }
+  .tag.s { background: var(--shu); border-color: var(--shu); color: #fff; }
+  .tag.c { background: var(--ink); color: var(--paper); }
+  .tag.n { background: transparent; }
+  .tag.i { border-style: dashed; }
+  .filters { display: flex; gap: 0; flex-wrap: wrap; margin-bottom: 16px; border: 1px solid var(--ink); }
+  .filters button { flex: 1 1 auto; border: 0; border-left: 1px solid var(--ink); background: transparent; padding: 7px 10px; cursor: pointer; font-size: .84rem; letter-spacing: .1em; }
+  .filters button:first-child { border-left: 0; }
+  .filters button.active { background: var(--ink); color: var(--paper); }
+  .spot h3 { margin: 0 0 6px; padding: 0; border: 0; font-size: 1.05rem; }
   .spot p { margin: 4px 0; font-size: .9rem; }
-  .spot .tip { font-size: .85rem; color: var(--muted); }
-  .spot.want { border-color: var(--sea); box-shadow: 0 0 0 1px var(--sea) inset; }
-  .spot.skip { opacity: .5; }
-  .pref { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  .pref button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: .83rem; }
-  .pref button.on-want { background: var(--sea); color: #fff; border-color: var(--sea); }
-  .pref button.on-skip { background: var(--coral); color: #fff; border-color: var(--coral); }
-  label { display: block; font-size: .85rem; color: var(--muted); margin: 8px 0 3px; }
-  input, textarea, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  .spot .tip { font-size: .84rem; color: var(--muted); }
+  .spot.want { border: 2px solid var(--shu); }
+  .spot.skip { opacity: .45; }
+  .pref { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .pref button { border: 1px solid var(--hair); background: transparent; padding: 4px 10px; cursor: pointer; font-size: .8rem; letter-spacing: .06em; }
+  .pref button:hover { border-color: var(--ink); }
+  .pref button.on-want { background: var(--shu); color: #fff; border-color: var(--shu); }
+  .pref button.on-skip { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .summary { font-size: .88rem; }
+
+  /* ---- 表單 ---- */
+  label { display: block; font-size: .8rem; color: var(--muted); margin: 10px 0 4px; letter-spacing: .1em; }
+  input, textarea, select { width: 100%; padding: 9px 10px; border: 1px solid rgba(17,17,17,.35); border-radius: 0; font: inherit; background: #fff; color: var(--ink); }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--shu); outline-offset: -1px; border-color: var(--shu); }
   textarea { min-height: 70px; resize: vertical; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } .item { grid-template-columns: 48px 1fr; } .item .acts { grid-column: 1 / -1; } }
-  .check { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .check { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hair); }
   .check:first-child { border-top: 0; }
-  .check input[type=checkbox] { width: auto; }
+  .check input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--shu); }
   .check span.done { text-decoration: line-through; color: var(--muted); }
   .check .grow { flex: 1; }
-  dialog { border: 0; border-radius: 14px; padding: 0; width: min(520px, 94vw); }
-  dialog::backdrop { background: rgba(0,0,0,.35); }
-  dialog form { padding: 18px; }
-  dialog h3 { margin: 0 0 6px; }
-  .muted { color: var(--muted); font-size: .88rem; }
-  .info li { margin: 4px 0; font-size: .92rem; }
   .cats { display: flex; gap: 6px; flex-wrap: wrap; }
-  .cats label { margin: 0; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; cursor: pointer; color: var(--ink); font-size: .9rem; }
+  .cats label { margin: 0; display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgba(17,17,17,.35); padding: 5px 12px; cursor: pointer; color: var(--ink); font-size: .88rem; letter-spacing: .04em; }
   .cats input { display: none; }
-  .cats label:has(input:checked) { background: var(--sea); border-color: var(--sea); color: #fff; }
+  .cats label:has(input:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  #resv-row .cats label:has(input[value=no]:checked) { background: var(--shu); border-color: var(--shu); color: #fff; }
   #resv-row[hidden] { display: none; }
-  .resv { display: inline-block; font-size: .75rem; font-weight: 500; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; }
-  .item.unbooked { border: 2.5px solid #ff3d7f; border-radius: 10px; background: #fff0f5; padding: 10px 8px; margin: 6px -8px; box-shadow: 0 0 0 3px rgba(255,61,127,.15); }
-  .item.unbooked + .item { border-top: 0; }
-  .resv.no { background: #ff3d7f; color: #fff; }
-  .resv.yes { background: #e3f4e8; color: #2d7a45; }
-  .resv.none { background: #eef0f1; color: var(--muted); }
-  .item .emo { margin-right: 4px; }
-  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 99px; font-size: .9rem; opacity: 0; transition: opacity .25s; pointer-events: none; }
-  .toast.show { opacity: .92; }
-  .summary { font-size: .9rem; }
+
+  dialog { border: 1px solid var(--ink); border-radius: 0; padding: 0; width: min(520px, 94vw); background: var(--paper-2); color: var(--ink); }
+  dialog::backdrop { background: rgba(17,17,17,.55); }
+  dialog form { padding: 20px; }
+  dialog h3 { margin: 0 0 8px; padding-bottom: 8px; border-bottom: 2px solid var(--shu); display: inline-block; }
+  .muted { color: var(--muted); font-size: .86rem; }
+  .info li { margin: 6px 0; font-size: .9rem; }
+  .info { padding-left: 1.2em; }
+  .info li::marker { color: var(--shu); }
+  hr { border: 0; border-top: 1px solid var(--hair) !important; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 9px 18px; border-left: 4px solid var(--shu); font-size: .88rem; letter-spacing: .08em; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 10; }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 560px) {
+    header { padding: 28px 18px 18px; }
+    header h1 { font-size: 2.2rem; }
+    .grid2 { grid-template-columns: 1fr; }
+    .item { grid-template-columns: 52px 1fr; }
+    .item .acts { grid-column: 1 / -1; }
+    nav button { letter-spacing: .15em; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>🌺 沖繩之旅</h1>
-  <div class="sub">2027 / 1 / 6（三）～ 1 / 10（日）・五天四夜</div>
+  <div class="hd">
+    <div class="eyebrow">OKINAWA ・ 2027</div>
+    <h1>沖繩<span>之旅</span></h1>
+    <div class="sub">2027.1.6（三）— 1.10（日）　五日四夜</div>
+  </div>
+  <div class="hanko" aria-hidden="true">琉<br>球</div>
   <dl class="trip-info" id="trip-info"></dl>
-  <div class="row" style="margin-top:10px"><div class="countdown" id="countdown" style="margin-top:0"></div><div class="countdown sync-status" style="margin-top:0"></div></div>
+  <div class="hd-foot"><div class="countdown" id="countdown"></div><div class="sync-status"></div></div>
 </header>
 
 <div class="topbar" id="topbar">
 <nav>
-  <button data-tab="plan" class="active">📅 行程</button>
-  <button data-tab="spots">📍 景點</button>
-  <button data-tab="prep">🧳 準備</button>
-  <button data-tab="info">ℹ️ 資訊</button>
+  <button data-tab="plan" class="active">行程</button>
+  <button data-tab="spots">景點</button>
+  <button data-tab="prep">準備</button>
+  <button data-tab="info">資訊</button>
 </nav>
 <div class="datebar" id="datebar"></div>
 </div>
@@ -139,7 +206,7 @@
   <!-- 準備 -->
   <section id="prep">
     <div class="card">
-      <h3 style="margin-top:0">✈️ 航班</h3>
+      <h3 style="margin-top:0">航班</h3>
       <div class="grid2">
         <div><label>去程（1/6）</label><input data-bind="flightOut" placeholder="航班＋時間，例：CI120 桃園 07:30 → 那霸 10:00"></div>
         <div><label>回程（1/10）</label><input data-bind="flightBack" placeholder="例：CI121 那霸 11:00 → 桃園 11:40"></div>
@@ -150,16 +217,16 @@
       <label>訂位代號／備註</label><input data-bind="flightNote" placeholder="尚未訂">
     </div>
     <div class="card">
-      <h3 style="margin-top:0">🏨 住宿</h3>
+      <h3 style="margin-top:0">住宿</h3>
       <div id="hotels"></div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">🚗 交通</h3>
+      <h3 style="margin-top:0">交通</h3>
       <label>租車／交通方式</label><input data-bind="car" placeholder="例：OTS 租車，機場取還車">
       <p class="muted">台灣駕照需先辦「駕照日文譯本」（監理站可辦），租車時與台灣駕照、護照一起出示。</p>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">✅ 待辦清單</h3>
+      <h3 style="margin-top:0">待辦清單</h3>
       <div id="todos"></div>
       <div class="row" style="margin-top:8px">
         <input id="todo-input" placeholder="新增待辦…" style="flex:1">
@@ -167,7 +234,7 @@
       </div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">📝 備註</h3>
+      <h3 style="margin-top:0">備註</h3>
       <textarea data-bind="memo" placeholder="同行人員、預算、想吃的店…"></textarea>
     </div>
   </section>
@@ -175,7 +242,7 @@
   <!-- 資訊 -->
   <section id="info">
     <div class="card">
-      <h3 style="margin-top:0">🌤 一月的沖繩</h3>
+      <h3 style="margin-top:0">一月的沖繩</h3>
       <ul class="info">
         <li>氣溫約 15～20°C，常有東北季風，海邊體感偏冷：帶薄外套＋防風外套。</li>
         <li>不是下水季節（水溫約 21°C），浮潛／潛水要穿防寒衣，海灘以散步、拍照為主。</li>
@@ -186,7 +253,7 @@
       </ul>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">🗺 區域概念</h3>
+      <h3 style="margin-top:0">區域概念</h3>
       <ul class="info">
         <li><span class="tag s">南部</span> 那霸、國際通、首里城、瀨長島、玉泉洞、齋場御嶽。機場在這裡。</li>
         <li><span class="tag c">中部</span> 北谷美國村、殘波岬、萬座毛（恩納村）、海中道路、永旺來客夢。</li>
@@ -195,11 +262,11 @@
       </ul>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">☁️ 同步</h3>
+      <h3 style="margin-top:0">同步</h3>
       <div id="sync-panel"></div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">💾 匯出／匯入</h3>
+      <h3 style="margin-top:0">匯出／匯入</h3>
       <p class="muted">把行程存成檔案備份，或從檔案匯入。</p>
       <div class="row">
         <button class="btn" id="export">⬇️ 匯出行程</button>
@@ -331,7 +398,8 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => { showTab
 /* ---------- 日期快速跳轉 ---------- */
 function renderDatebar() {
   $('#datebar').innerHTML = state.days.map((d, i) => {
-    return `<button data-jump="${i}">${esc(d.label.replace('（', ' ').replace('）', ''))}<small>Day ${i + 1}</small></button>`;
+    const [date, wd = ''] = d.label.replace('）', '').split('（');
+    return `<button data-jump="${i}">${esc(date)}<small>${esc(wd)}・D${i + 1}</small></button>`;
   }).join('');
 }
 $('#datebar').onclick = e => {
@@ -364,16 +432,16 @@ function flightLine(text, time, verb) {
 function renderHeader() {
   const seen = new Set(), hotels = state.hotels.filter(h => h.name?.trim() && !seen.has(h.name.trim()) && seen.add(h.name.trim()));
   $('#trip-info').innerHTML = `
-    <dt>✈️ 去程 1/6</dt><dd>${flightLine(state.flightOut, state.arriveTime, '抵達')}</dd>
-    <dt>✈️ 回程 1/10</dt><dd>${flightLine(state.flightBack, state.departTime, '起飛')}</dd>
-    <dt>🛌 住宿</dt><dd>${hotels.length ? hotels.map(h => `<a href="${esc(mapUrl(h))}" target="_blank" rel="noopener">${esc(h.name)}</a> 📍`).join('<br>') : TBD}</dd>`;
+    <dt>去程　1/6</dt><dd>${flightLine(state.flightOut, state.arriveTime, '抵達')}</dd>
+    <dt>回程　1/10</dt><dd>${flightLine(state.flightBack, state.departTime, '起飛')}</dd>
+    <dt>住宿</dt><dd>${hotels.length ? hotels.map(h => `<a href="${esc(mapUrl(h))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a>`).join('<br>') : TBD}</dd>`;
 }
 
 /* ---------- 倒數 ---------- */
 (function () {
   const start = new Date('2027-01-06T00:00:00+09:00'), end = new Date('2027-01-11T00:00:00+09:00'), now = new Date();
   const d = Math.ceil((start - now) / 864e5);
-  $('#countdown').textContent = now < start ? `⏳ 倒數 ${d} 天` : now < end ? '🏝 旅途中！' : '🏠 旅程結束，下次見';
+  $('#countdown').innerHTML = now < start ? `出發倒數<b>${d}</b>日` : now < end ? '旅途中' : '旅程結束，下次見';
 })();
 
 /* ---------- 行程 ---------- */
@@ -384,7 +452,7 @@ function renderDays() {
     const items = [...d.items].sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
     return `<div class="card day-card" id="day-${di}">
       <div class="day-head">
-        <h2>Day ${di + 1}・${esc(d.label)}</h2>
+        <h2><span class="dnum">${String(di + 1).padStart(2, '0')}</span><span class="ddate">${esc(d.label.split('（')[0])}<small>${esc(d.label.includes('（') ? '（' + d.label.split('（')[1] : '')}</small></span></h2>
         <span class="day-theme">${esc(d.theme || '')} <button class="icon" title="編輯主題" data-theme="${di}">✏️</button></span>
       </div>
       ${items.length ? items.map(it => `

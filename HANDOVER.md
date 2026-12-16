@@ -22,6 +22,9 @@
 | `firestore.rules` | Firestore 安全規則，要貼到 Firebase Console |
 | `docker-compose.yml`、`deploy/nginx.conf` | 之前考慮放 homelab 時加的，目前沒有使用，可以刪 |
 
+## 視覺風格
+和風極簡、高反差：和紙米白 `--paper #f3efe6`、墨黑 `--ink #111`、朱紅 `--shu #c8102e`。標題用 Noto Serif TC（Google Fonts），內文用系統無襯線字。直角、細黑線分隔，標題區為黑底＋紅色圓形＋「琉球」印章。CSS 變數都在 `index.html` 的 `<style>` 最上面，舊的變數名稱（`--sea` 等）已對應到新色系。
+
 ## 網頁功能
 - **頂部標題**：顯示去程、回程航班和住宿。住宿名稱會連到 Google Map（有填 `hotels[].map` 就用那個網址，否則用名稱搜尋），沒填顯示「待定」。資料來自「準備」頁的欄位。
 - **頂部固定列**：分頁（行程／景點／準備／資訊），下面是日期按鈕 1/6～1/10，點了跳到該天。捲動時亮起目前看到的那天，旅途中打開會自動跳到今天。

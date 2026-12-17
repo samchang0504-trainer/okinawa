@@ -36,6 +36,12 @@
 - **準備**：航班、4 晚住宿（名稱、Google Map 連結、地址）、租車、待辦清單、備註。
 - **資訊**：一月的天氣和季節活動、區域介紹、匯出／匯入／重置。
 
+## 網址連結
+- `linkify(text)` 會把網址變成按鈕：Google Map 網址顯示「📍 Google Map」（朱紅），其他網址顯示「🔗 開啟連結」。用在行程名稱／備註、每天主題、景點、待辦、標題的航班。
+- 輸入框（航班、租車、備註等 `data-bind` 欄位）裡有網址時，下方會顯示連結按鈕（`.link-preview`）。
+- 住宿：`hotelInfo(h)` 會從「Google Map 連結」、名稱、備註任一欄抓網址，沒有網址就用名稱搜尋。標題的同名飯店只顯示一次。
+- 長字串一律 `overflow-wrap: anywhere`，`html, body { overflow-x: clip }`（不能用 hidden，會讓 sticky 失效）。
+
 ## 資料儲存（重要）
 - 本機一律存在 localStorage（key：`okinawa-trip-2027`）。
 - **Firebase 同步**（`sync.js`）：

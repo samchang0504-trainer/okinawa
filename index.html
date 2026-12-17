@@ -83,6 +83,10 @@
   .link:hover { background: var(--ink); color: var(--paper); }
   .link.map { border-color: var(--shu); color: var(--shu); }
   .link.map:hover { background: var(--shu); color: #fff; }
+  .link-preview:not(:empty) { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  header .link { border-color: rgba(243,239,230,.6); color: var(--paper); }
+  header .link.map { border-color: var(--shu); background: var(--shu); color: #fff; }
+  .check .grow, .spot p, .spot h3, .day-theme, .summary { overflow-wrap: anywhere; }
   .item .note { font-size: .86rem; color: var(--muted); white-space: pre-wrap; margin-top: 2px; }
   .item .acts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
   .item .emo { margin-right: 6px; }
@@ -447,7 +451,7 @@ function hotelInfo(h) {
 const hotelLink = (h, cls = '') => { const { name, url } = hotelInfo(h); return url ? `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">📍 ${esc(name)} ↗</a>` : ''; };
 function flightLine(text, time, verb) {
   const t = time ? `<b>${esc(time)}</b> ${verb}` : '';
-  if (text) return esc(text) + (t && !text.includes(time) ? `（${t}）` : '');
+  if (text) return linkify(text) + (t && !text.includes(time) ? `（${t}）` : '');
   return t ? `${t}・航班 ${TBD}` : TBD;
 }
 function renderHeader() {
@@ -481,7 +485,7 @@ function renderDays() {
     return `<div class="card day-card" id="day-${di}">
       <div class="day-head">
         <h2><span class="dnum">${String(di + 1).padStart(2, '0')}</span><span class="ddate">${esc(d.label.split('（')[0])}<small>${esc(d.label.includes('（') ? '（' + d.label.split('（')[1] : '')}</small></span></h2>
-        <span class="day-theme">${esc(d.theme || '')} <button class="icon" title="編輯主題" data-theme="${di}">✏️</button></span>
+        <span class="day-theme">${linkify(d.theme || '')} <button class="icon" title="編輯主題" data-theme="${di}">✏️</button></span>
       </div>
       ${items.length ? items.map(it => `
         <div class="item${it.cat === 'food' && (!it.resv || it.resv === 'no') ? ' unbooked' : ''}">
@@ -549,14 +553,14 @@ $('#area-filters').onclick = e => { const b = e.target.closest('button'); if (!b
 
 function renderSpots() {
   const want = state.spots.filter(s => state.prefs[s.id] === 'want'), skip = state.spots.filter(s => state.prefs[s.id] === 'skip');
-  $('#pref-summary').innerHTML = `<b>❤️ 想去 ${want.length}</b>：${want.map(s => esc(s.name)).join('、') || '—'}<br><b>✕ 不想去 ${skip.length}</b>：${skip.map(s => esc(s.name)).join('、') || '—'}`;
+  $('#pref-summary').innerHTML = `<b>❤️ 想去 ${want.length}</b>：${want.map(s => linkify(s.name)).join('、') || '—'}<br><b>✕ 不想去 ${skip.length}</b>：${skip.map(s => linkify(s.name)).join('、') || '—'}`;
   const list = state.spots.filter(s => areaFilter === 'all' || (areaFilter === 'want' ? state.prefs[s.id] === 'want' : s.area === areaFilter));
   $('#spot-list').innerHTML = list.map(s => {
     const p = state.prefs[s.id];
     return `<div class="card spot ${p || ''}">
-      <h3><span class="tag ${s.area}">${AREAS[s.area]}</span>${esc(s.name)}</h3>
-      <p>${esc(s.desc)}</p>
-      ${s.tip ? `<p class="tip">💡 ${esc(s.tip)}</p>` : ''}
+      <h3><span class="tag ${s.area}">${AREAS[s.area]}</span>${linkify(s.name)}</h3>
+      <p>${linkify(s.desc)}</p>
+      ${s.tip ? `<p class="tip">💡 ${linkify(s.tip)}</p>` : ''}
       <div class="pref">
         <button data-want="${s.id}" class="${p === 'want' ? 'on-want' : ''}">❤️ 想去</button>
         <button data-skip="${s.id}" class="${p === 'skip' ? 'on-skip' : ''}">✕ 不想去</button>
@@ -585,9 +589,16 @@ $('#add-spot').onclick = () => {
 };
 
 /* ---------- 準備 ---------- */
+// 輸入框裡有網址時，在下面顯示可以點的連結
+const urlsOf = t => String(t || '').match(new RegExp(URL_RE.source, 'g')) || [];
+function renderPreview(el) {
+  let box = el.nextElementSibling;
+  if (!box?.classList.contains('link-preview')) { box = document.createElement('div'); box.className = 'link-preview'; el.after(box); }
+  box.innerHTML = urlsOf(state[el.dataset.bind]).map(u => linkify(u)).join(' ');
+}
 document.querySelectorAll('[data-bind]').forEach(el => {
   el.value = state[el.dataset.bind] || '';
-  el.addEventListener('change', () => { state[el.dataset.bind] = el.value.trim(); save('已儲存'); renderHeader(); });
+  el.addEventListener('change', () => { state[el.dataset.bind] = el.value.trim(); save('已儲存'); renderHeader(); renderPreview(el); });
 });
 function renderHotels() {
   $('#hotels').innerHTML = state.hotels.map((h, i) => `
@@ -606,7 +617,7 @@ function renderTodos() {
   $('#todos').innerHTML = state.todos.map((t, i) => `
     <div class="check">
       <input type="checkbox" data-todo="${i}" ${t.done ? 'checked' : ''}>
-      <span class="grow ${t.done ? 'done' : ''}">${esc(t.text)}</span>
+      <span class="grow ${t.done ? 'done' : ''}">${linkify(t.text)}</span>
       <button class="icon" data-rmtodo="${i}" title="刪除">🗑</button>
     </div>`).join('') || '<div class="empty">沒有待辦</div>';
 }
@@ -677,7 +688,7 @@ function renderAll() {
   const focus = document.activeElement;   // 別人同步過來時，不要打斷正在輸入的欄位
   renderHeader(); renderDatebar(); renderDays(); renderFilters(); renderSpots(); renderTodos();
   if (!$('#hotels').contains(focus)) renderHotels();
-  document.querySelectorAll('[data-bind]').forEach(el => { if (el !== focus) el.value = state[el.dataset.bind] || ''; });
+  document.querySelectorAll('[data-bind]').forEach(el => { if (el !== focus) el.value = state[el.dataset.bind] || ''; renderPreview(el); });
   if ($('#arrive-time') !== focus) $('#arrive-time').value = state.arriveTime || '';
   if ($('#depart-time') !== focus) $('#depart-time').value = state.departTime || '';
 }

@@ -20,6 +20,7 @@
   }
   * { box-sizing: border-box; }
   ::selection { background: var(--shu); color: #fff; }
+  html, body { overflow-x: clip; }
   body { margin: 0; font-family: var(--sans); background: var(--paper); color: var(--ink); line-height: 1.65; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: .06em; }
 
@@ -75,7 +76,13 @@
   .item { display: grid; grid-template-columns: 62px 1fr auto; gap: 12px; padding: 14px 0; border-top: 1px solid var(--hair); align-items: start; }
   .day-head + .item { border-top: 0; }
   .item .time { font-family: var(--serif); font-weight: 700; font-size: 1.02rem; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .item > div { min-width: 0; }
+  .item .title, .item .note { overflow-wrap: anywhere; }
   .item .title { font-weight: 700; font-size: 1.02rem; }
+  .link { display: inline-block; margin: 2px 0; padding: 1px 10px; border: 1px solid var(--ink); color: var(--ink); text-decoration: none; font-size: .82rem; letter-spacing: .06em; white-space: nowrap; }
+  .link:hover { background: var(--ink); color: var(--paper); }
+  .link.map { border-color: var(--shu); color: var(--shu); }
+  .link.map:hover { background: var(--shu); color: #fff; }
   .item .note { font-size: .86rem; color: var(--muted); white-space: pre-wrap; margin-top: 2px; }
   .item .acts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
   .item .emo { margin-right: 6px; }
@@ -346,6 +353,12 @@ const CATS = { shop: '🛍️', food: '🍽️', sight: '🌄', stay: '🛌', mo
 const RESV = { yes: '✅ 已訂位', no: '⏳ 未訂位', none: '不用訂位' };
 const AREAS = { s: '南部', c: '中部', n: '北部', i: '離島' };
 const $ = s => document.querySelector(s);
+// 把網址變成按鈕：Google Map 顯示「📍 Google Map」，其他顯示「🔗 開啟連結」
+const linkify = text => String(text ?? '').split(/(https?:\/\/[^\s<>"'）)]+)/g).map((part, i) => {
+  if (i % 2 === 0) return esc(part);
+  const isMap = /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.)/i.test(part);
+  return `<a class="link${isMap ? ' map' : ''}" href="${esc(part)}" target="_blank" rel="noopener">${isMap ? '📍 Google Map' : '🔗 開啟連結'}</a>`;
+}).join('');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -458,7 +471,7 @@ function renderDays() {
       ${items.length ? items.map(it => `
         <div class="item${it.cat === 'food' && (!it.resv || it.resv === 'no') ? ' unbooked' : ''}">
           <div class="time">${esc(it.time || '—')}</div>
-          <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點', stay: '住宿', move: '交通' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${esc(it.title)}${it.cat === 'food' ? (RESV[it.resv] ? `<span class="resv ${it.resv}">${RESV[it.resv]}</span>` : '<span class="resv no">❓ 未選訂位</span>') : ''}</div>${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}</div>
+          <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點', stay: '住宿', move: '交通' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${linkify(it.title)}${it.cat === 'food' ? (RESV[it.resv] ? `<span class="resv ${it.resv}">${RESV[it.resv]}</span>` : '<span class="resv no">❓ 未選訂位</span>') : ''}</div>${it.note ? `<div class="note">${linkify(it.note)}</div>` : ''}</div>
           <div class="acts">
             <button class="icon" title="編輯" data-edit="${di}:${it.id}">✏️</button>
             <button class="icon" title="刪除" data-del="${di}:${it.id}">🗑</button>

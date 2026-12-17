@@ -436,18 +436,33 @@ addEventListener('resize', setTopbarH);
 
 /* ---------- 標題：航班＋住宿 ---------- */
 const TBD = '<span class="tbd">待定</span>';
-const mapUrl = h => /^https?:\/\//.test(h.map || '') ? h.map : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(h.name);
+// 住宿：網址可以貼在「Google Map 連結」、名稱或備註任一欄
+const URL_RE = /https?:\/\/[^\s<>"'）)]+/;
+function hotelInfo(h) {
+  const name = (h.name || '').replace(URL_RE, '').trim();
+  const url = (/^https?:\/\//.test(h.map || '') && h.map.trim()) || (h.name || '').match(URL_RE)?.[0] || (h.note || '').match(URL_RE)?.[0]
+    || (name ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name) : '');
+  return { name: name || (url ? '住宿位置' : ''), url };
+}
+const hotelLink = (h, cls = '') => { const { name, url } = hotelInfo(h); return url ? `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">📍 ${esc(name)} ↗</a>` : ''; };
 function flightLine(text, time, verb) {
   const t = time ? `<b>${esc(time)}</b> ${verb}` : '';
   if (text) return esc(text) + (t && !text.includes(time) ? `（${t}）` : '');
   return t ? `${t}・航班 ${TBD}` : TBD;
 }
 function renderHeader() {
-  const seen = new Set(), hotels = state.hotels.filter(h => h.name?.trim() && !seen.has(h.name.trim()) && seen.add(h.name.trim()));
+  // 同名飯店只顯示一次，優先用自己貼的網址（不是名稱搜尋的）
+  const byName = new Map();
+  state.hotels.forEach(h => {
+    const info = hotelInfo(h); if (!info.url) return;
+    const cur = byName.get(info.name), isSearch = u => u.includes('/maps/search/');
+    if (!cur || (isSearch(hotelInfo(cur).url) && !isSearch(info.url))) byName.set(info.name, h);
+  });
+  const hotels = [...byName.values()];
   $('#trip-info').innerHTML = `
     <dt>去程　1/6</dt><dd>${flightLine(state.flightOut, state.arriveTime, '抵達')}</dd>
     <dt>回程　1/10</dt><dd>${flightLine(state.flightBack, state.departTime, '起飛')}</dd>
-    <dt>住宿</dt><dd>${hotels.length ? hotels.map(h => `<a href="${esc(mapUrl(h))}" target="_blank" rel="noopener">${esc(h.name)} ↗</a>`).join('<br>') : TBD}</dd>`;
+    <dt>住宿</dt><dd>${hotels.length ? hotels.map(h => hotelLink(h)).join('<br>') : TBD}</dd>`;
 }
 
 /* ---------- 倒數 ---------- */
@@ -580,11 +595,12 @@ function renderHotels() {
       <div><label>${esc(h.night)}</label><input data-hotel="${i}" data-k="name" value="${esc(h.name)}" placeholder="飯店名稱（尚未訂）"></div>
       <div><label>Google Map 連結（選填，沒填就用名稱搜尋）</label><input data-hotel="${i}" data-k="map" value="${esc(h.map || '')}" placeholder="https://maps.app.goo.gl/…"></div>
       <div style="grid-column:1/-1"><label>地址／訂房代號</label><input data-hotel="${i}" data-k="note" value="${esc(h.note)}" placeholder=""></div>
+      <div style="grid-column:1/-1;margin-top:8px" id="hotel-link-${i}">${hotelLink(h, 'link map')}</div>
     </div>`).join('<hr style="border:0;border-top:1px dashed var(--line);margin:10px 0">');
 }
 $('#hotels').addEventListener('change', e => {
   const el = e.target; if (!el.dataset.hotel) return;
-  state.hotels[+el.dataset.hotel][el.dataset.k] = el.value.trim(); save('已儲存'); renderHeader();
+  state.hotels[+el.dataset.hotel][el.dataset.k] = el.value.trim(); save('已儲存'); renderHeader(); $('#hotel-link-' + el.dataset.hotel).innerHTML = hotelLink(state.hotels[+el.dataset.hotel], 'link map');
 });
 function renderTodos() {
   $('#todos').innerHTML = state.todos.map((t, i) => `

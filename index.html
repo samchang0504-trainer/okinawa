@@ -83,6 +83,8 @@
   .link:hover { background: var(--ink); color: var(--paper); }
   .link.map { border-color: var(--shu); color: var(--shu); }
   .link.map:hover { background: var(--shu); color: #fff; }
+  .item-links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .link.addr { white-space: normal; text-align: left; }
   .link-preview:not(:empty) { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   header .link { border-color: rgba(243,239,230,.6); color: var(--paper); }
   header .link.map { border-color: var(--shu); background: var(--shu); color: #fff; }
@@ -314,7 +316,9 @@
       </div>
     </div>
     <label>項目</label><input name="title" required placeholder="例：美麗海水族館">
-    <label>備註</label><textarea name="note" placeholder="地址、門票、訂位…"></textarea>
+    <label>📍 地址（可貼 Google Map 網址或輸入地址）</label><input name="addr" placeholder="https://maps.app.goo.gl/… 或 沖繩縣那霸市…">
+    <label>🔗 連結（官網、訂位頁…）</label><input name="link" inputmode="url" placeholder="https://…">
+    <label>備註</label><textarea name="note" placeholder="門票、訂位、提醒…"></textarea>
     <div class="row" style="justify-content:flex-end;margin-top:14px">
       <button class="btn ghost" value="cancel" formnovalidate>取消</button>
       <button class="btn" value="ok">儲存</button>
@@ -490,7 +494,7 @@ function renderDays() {
       ${items.length ? items.map(it => `
         <div class="item${it.cat === 'food' && (!it.resv || it.resv === 'no') ? ' unbooked' : ''}">
           <div class="time">${esc(it.time || '—')}</div>
-          <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點', stay: '住宿', move: '交通' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${linkify(it.title)}${it.cat === 'food' ? (RESV[it.resv] ? `<span class="resv ${it.resv}">${RESV[it.resv]}</span>` : '<span class="resv no">❓ 未選訂位</span>') : ''}</div>${it.note ? `<div class="note">${linkify(it.note)}</div>` : ''}</div>
+          <div><div class="title">${CATS[it.cat] ? `<span class="emo" title="${{ shop: '購物', food: '吃飯', sight: '景點', stay: '住宿', move: '交通' }[it.cat]}">${CATS[it.cat]}</span>` : ''}${linkify(it.title)}${it.cat === 'food' ? (RESV[it.resv] ? `<span class="resv ${it.resv}">${RESV[it.resv]}</span>` : '<span class="resv no">❓ 未選訂位</span>') : ''}</div>${itemLinks(it)}${it.note ? `<div class="note">${linkify(it.note)}</div>` : ''}</div>
           <div class="acts">
             <button class="icon" title="編輯" data-edit="${di}:${it.id}">✏️</button>
             <button class="icon" title="刪除" data-del="${di}:${it.id}">🗑</button>
@@ -527,14 +531,29 @@ $('#item-day').innerHTML = DEFAULT_DATA.days.map((d, i) => `<option value="${i}"
 function toggleResv() { $('#resv-row').hidden = $('#item-form').cat.value !== 'food'; }
 $('#item-form').addEventListener('change', e => { if (e.target.name === 'cat') toggleResv(); });
 
+// 行程項目的地址、連結按鈕
+function itemLinks(it) {
+  const out = [];
+  if (it.addr) {
+    const url = it.addr.match(URL_RE)?.[0];
+    out.push(url ? `<a class="link map" href="${esc(url)}" target="_blank" rel="noopener">📍 Google Map</a>`
+      : `<a class="link map addr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.addr)}" target="_blank" rel="noopener">📍 ${esc(it.addr)}</a>`);
+  }
+  if (it.link) {
+    const url = it.link.match(URL_RE)?.[0] || (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(it.link) ? 'https://' + it.link : '');
+    out.push(url ? `<a class="link" href="${esc(url)}" target="_blank" rel="noopener">🔗 開啟連結</a>` : `<span class="link">${esc(it.link)}</span>`);
+  }
+  return out.length ? `<div class="item-links">${out.join('')}</div>` : '';
+}
+
 function openItem(di, id, preset) {
   const f = $('#item-form'), dlg = $('#item-dlg');
   const it = id ? state.days[di].items.find(x => x.id === id) : null;
   $('#item-dlg-title').textContent = it ? '編輯行程' : '新增行程';
-  f.day.value = di; f.time.value = it?.time || ''; f.title.value = it?.title || preset?.title || ''; f.note.value = it?.note || preset?.note || ''; f.cat.value = it?.cat ?? preset?.cat ?? ''; f.querySelectorAll('[name=resv]').forEach(r => r.checked = r.value === it?.resv); toggleResv();
+  f.day.value = di; f.time.value = it?.time || ''; f.title.value = it?.title || preset?.title || ''; f.note.value = it?.note || preset?.note || ''; f.addr.value = it?.addr || preset?.addr || ''; f.link.value = it?.link || ''; f.cat.value = it?.cat ?? preset?.cat ?? ''; f.querySelectorAll('[name=resv]').forEach(r => r.checked = r.value === it?.resv); toggleResv();
   dlg.onclose = () => {
     if (dlg.returnValue !== 'ok') return;
-    const data = { id: it?.id || uid(), time: f.time.value, title: f.title.value.trim(), note: f.note.value.trim(), cat: f.cat.value, catSet: true, ...(f.cat.value === 'food' && f.resv.value ? { resv: f.resv.value } : {}) };
+    const data = { id: it?.id || uid(), time: f.time.value, title: f.title.value.trim(), note: f.note.value.trim(), ...(f.addr.value.trim() ? { addr: f.addr.value.trim() } : {}), ...(f.link.value.trim() ? { link: f.link.value.trim() } : {}), cat: f.cat.value, catSet: true, ...(f.cat.value === 'food' && f.resv.value ? { resv: f.resv.value } : {}) };
     if (!data.title) return;
     if (it) state.days[di].items = state.days[di].items.filter(x => x.id !== it.id);
     state.days[+f.day.value].items.push(data);

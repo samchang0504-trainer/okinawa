@@ -38,6 +38,7 @@
 
 ## 網址連結
 - `linkify(text)` 會把網址變成按鈕：Google Map 網址顯示「📍 Google Map」（朱紅），其他網址顯示「🔗 開啟連結」。用在行程名稱／備註、每天主題、景點、待辦、標題的航班。
+- 行程項目有 `addr`（地址或 Google Map 網址）和 `link`（官網、訂位頁）兩個欄位，由 `itemLinks(it)` 顯示成按鈕。地址是網址時顯示「📍 Google Map」，是文字時顯示「📍 地址文字」並連到 Google Map 搜尋。`note` 只當備註。
 - 輸入框（航班、租車、備註等 `data-bind` 欄位）裡有網址時，下方會顯示連結按鈕（`.link-preview`）。
 - 住宿：`hotelInfo(h)` 會從「Google Map 連結」、名稱、備註任一欄抓網址，沒有網址就用名稱搜尋。標題的同名飯店只顯示一次。
 - 長字串一律 `overflow-wrap: anywhere`，`html, body { overflow-x: clip }`（不能用 hidden，會讓 sticky 失效）。

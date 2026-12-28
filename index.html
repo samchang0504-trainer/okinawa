@@ -140,6 +140,10 @@
   .exp-amt small { display: block; font-family: var(--sans); font-weight: 400; font-size: .72rem; color: var(--muted); }
   .exp-row .acts { display: flex; }
   #exp-who-row[hidden] { display: none; }
+  .settled-check { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--ink); font-size: .9rem; cursor: pointer; }
+  .settled-check input { width: 18px; height: 18px; accent-color: var(--shu); }
+  .settle-toggle { opacity: .35; }
+  .settle-toggle.on { opacity: 1; filter: none; }
   .settle-move { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--hair); }
   .settle-move b { font-size: 1.05rem; }
   .settle-move .arrow { color: var(--muted); font-size: .82rem; letter-spacing: .1em; }
@@ -292,6 +296,7 @@
           <label>誰的花費？（可複選，每個選到的人各加這個金額）</label>
           <div class="cats" id="exp-who"></div>
         </div>
+        <label class="settled-check"><input type="checkbox" name="settled">✅ 已分好帳（不列入結算）</label>
         <p class="muted" id="exp-preview" style="margin:10px 0 0"></p>
         <div class="row" style="margin-top:12px">
           <button class="btn" type="submit" id="exp-submit">＋ 新增</button>
@@ -683,6 +688,7 @@ function settlement(list) {
   const n = members().length, paid = Array(n).fill(0), owe = Array(n).fill(0), skipped = [];
   list.forEach(e => {
     const sh = shares(e), cost = sh.reduce((a, b) => a + b, 0);
+    if (e.settled) return;                                   // 已分好帳：不再列入結算
     if (e.payer && SELF_PAY.test(e.payer)) return;          // 各付各的：不用互相轉帳
     const pi = members().findIndex(m => m.trim() === (e.payer || '').trim());
     if (pi < 0) { skipped.push(e); return; }               // 沒填付款人或不是成員
@@ -712,7 +718,7 @@ function renderSettle(list) {
     <tr><td>應付</td>${st.owe.map(v => `<td>${yen(v)}</td>`).join('')}</tr>
     <tr class="bal"><td>差額</td>${st.bal.map(v => `<td class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${yen(Math.abs(v))}</td>`).join('')}</tr></table>`;
   const warn = st.skipped.length ? `<p class="settle-warn">⚠️ 有 ${st.skipped.length} 筆沒有算進結算：付款人沒填，或不是成員名字（${st.skipped.map(e => esc(e.desc || '未命名')).join('、')}）。請把付款人改成成員名字；各自付的請填「各付各的」。</p>` : '';
-  $('#settle').innerHTML = moves + warn + table + '<p class="muted" style="margin:8px 0 0">差額＋是要收錢、−是要付錢。付款人填「各付各的」的花費不列入轉帳。</p>';
+  $('#settle').innerHTML = moves + warn + table + '<p class="muted" style="margin:8px 0 0">差額＋是要收錢、−是要付錢。標記「已分好帳」或付款人選「各付各的」的花費不列入結算。</p>';
 }
 
 // 付款人選單：成員＋各付各的；舊資料裡不在選單的名字也會補上，避免編輯時遺失
@@ -750,9 +756,9 @@ function renderMoney() {
         items.map(e => `<div class="exp-row">
           <div class="grow"><div class="exp-desc"><span class="emo">${ECATS[e.ecat] || ECATS.other}</span>${linkify(e.desc || '（未命名）')}</div>
             <div class="muted">${e.type === 'personal' ? `👤 個人：${(e.who || []).map(i => esc(members()[i] ?? '?')).join('、')}${(e.who || []).length > 1 ? `（各 ${money(e.amount, e.cur)}）` : ''}` : `👥 總額・每人 ${money(e.amount / members().length, e.cur)}`}</div>
-            ${e.payer ? `<div class="muted">💳 付款：${esc(e.payer)}</div>` : ''}</div>
+            ${e.payer ? `<div class="muted">💳 付款：${esc(e.payer)}</div>` : ''}${e.settled ? '<span class="resv yes" style="margin:4px 0 0">✅ 已分帳</span>' : ''}</div>
           <div class="exp-amt">${money(e.type === 'personal' ? e.amount * (e.who || []).length : e.amount, e.cur)}${e.cur === 'TWD' ? `<small>≈ ${yen(toJPY(e) * (e.type === 'personal' ? (e.who || []).length : 1))}</small>` : ''}</div>
-          <div class="acts"><button class="icon" data-eedit="${e.id}" title="編輯">✏️</button><button class="icon" data-edel="${e.id}" title="刪除">🗑</button></div>
+          <div class="acts"><button class="icon settle-toggle${e.settled ? ' on' : ''}" data-esettle="${e.id}" title="${e.settled ? '取消已分帳' : '標記為已分帳'}">✅</button><button class="icon" data-eedit="${e.id}" title="編輯">✏️</button><button class="icon" data-edel="${e.id}" title="刪除">🗑</button></div>
         </div>`).join('') : '<div class="empty">還沒有花費</div>'}
     </div>`;
   }).join('');
@@ -769,7 +775,7 @@ function todayIndex() {
 function formData() {
   const f = $('#exp-form');
   return { day: +f.day.value, amount: parseFloat(String(f.amount.value).replace(/[,，\s¥円]/g, '')), desc: f.desc.value.trim(),
-    ecat: f.ecat.value, cur: f.cur.value, payer: f.payer.value.trim(), type: f.type.value, who: [...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value) };
+    ecat: f.ecat.value, cur: f.cur.value, payer: f.payer.value.trim(), type: f.type.value, settled: f.settled.checked, who: [...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value) };
 }
 function updatePreview() {
   const f = $('#exp-form'), d = formData();
@@ -795,7 +801,7 @@ $('#exp-form').addEventListener('submit', e => {
   const d = formData();
   if (!(d.amount > 0)) return alert('請輸入金額');
   if (d.type === 'personal' && !d.who.length) return alert('請選擇是誰的花費');
-  const rec = { day: d.day, amount: d.amount, cur: d.cur, desc: d.desc, ecat: d.ecat, ...(d.payer ? { payer: d.payer } : {}), type: d.type, ...(d.type === 'personal' ? { who: d.who } : {}) };
+  const rec = { day: d.day, amount: d.amount, cur: d.cur, desc: d.desc, ecat: d.ecat, ...(d.payer ? { payer: d.payer } : {}), type: d.type, ...(d.type === 'personal' ? { who: d.who } : {}), ...(d.settled ? { settled: true } : {}) };
   const id = editingExp || 'e' + Date.now().toString(36) + uid();
   rec.at = state.expenses[id]?.at || Date.now();
   state.expenses[id] = rec;
@@ -804,6 +810,11 @@ $('#exp-form').addEventListener('submit', e => {
 $('#exp-cancel').onclick = resetExpForm;
 $('#exp-days').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.esettle) {
+    const x = state.expenses[b.dataset.esettle];
+    if (x.settled) delete x.settled; else x.settled = true;
+    save(x.settled ? '已標記為分好帳' : '已取消分帳標記'); renderMoney(); return;
+  }
   if (b.dataset.edel) {
     const x = state.expenses[b.dataset.edel];
     if (confirm(`刪除「${x.desc || '未命名'} ${money(x.amount, x.cur)}」？`)) { delete state.expenses[b.dataset.edel]; save('已刪除'); renderMoney(); }
@@ -811,7 +822,7 @@ $('#exp-days').addEventListener('click', e => {
   if (b.dataset.eedit) {
     const x = state.expenses[b.dataset.eedit], f = $('#exp-form');
     editingExp = b.dataset.eedit;
-    f.day.value = x.day; f.amount.value = x.amount; f.desc.value = x.desc || ''; f.type.value = x.type; f.ecat.value = x.ecat || 'other'; f.cur.value = x.cur || 'JPY'; renderPayerOptions(x.payer || ''); f.payer.value = x.payer || '';
+    f.day.value = x.day; f.amount.value = x.amount; f.desc.value = x.desc || ''; f.type.value = x.type; f.ecat.value = x.ecat || 'other'; f.cur.value = x.cur || 'JPY'; f.settled.checked = !!x.settled; renderPayerOptions(x.payer || ''); f.payer.value = x.payer || '';
     document.querySelectorAll('#exp-who input').forEach(c => c.checked = (x.who || []).includes(+c.value));
     $('#exp-form-title').textContent = '修改花費'; $('#exp-submit').textContent = '儲存修改'; $('#exp-cancel').hidden = false;
     updatePreview();

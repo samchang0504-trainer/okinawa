@@ -134,9 +134,22 @@
   .exp-row .grow { flex: 1; min-width: 0; }
   .exp-desc { font-weight: 700; overflow-wrap: anywhere; }
   .exp-desc .emo { margin-right: 6px; }
-  .exp-amt { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+  .exp-amt { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; white-space: nowrap; text-align: right; }
+  .exp-amt small { display: block; font-family: var(--sans); font-weight: 400; font-size: .72rem; color: var(--muted); }
   .exp-row .acts { display: flex; }
   #exp-who-row[hidden] { display: none; }
+  .settle-move { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+  .settle-move b { font-size: 1.05rem; }
+  .settle-move .arrow { color: var(--muted); font-size: .82rem; letter-spacing: .1em; }
+  .settle-amt { margin-left: auto; font-family: var(--serif); font-weight: 900; font-size: 1.3rem; color: var(--shu); }
+  .settle-move small { width: 100%; text-align: right; color: var(--muted); font-size: .75rem; margin-top: -6px; }
+  .settle-warn { background: var(--shu-soft); border: 1px solid var(--shu); padding: 8px 10px; font-size: .84rem; margin: 10px 0 0; }
+  .settle-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .82rem; table-layout: fixed; }
+  .settle-table th, .settle-table td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--hair); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .settle-table th:first-child, .settle-table td:first-child { text-align: left; color: var(--muted); width: 3.2em; }
+  .settle-table th { font-weight: 500; color: var(--muted); }
+  .settle-table .bal td { font-family: var(--serif); font-weight: 700; border-bottom: 1px solid var(--ink); }
+  .settle-table .pos { color: #1d6b3a; } .settle-table .neg { color: var(--shu); }
   @media (max-width: 420px) { .m-people > div { padding: 4px 5px; } .m-people b { font-size: 1rem; } }
 
   /* ---- 景點（舊） ---- */
@@ -240,12 +253,22 @@
       <div class="m-people" id="m-people"></div>
     </div>
 
+    <div class="card" id="settle-card">
+      <h3 style="margin-top:0">結算・誰該付誰</h3>
+      <div id="settle"></div>
+    </div>
+
     <div class="card" id="exp-form-card">
       <h3 style="margin-top:0" id="exp-form-title">新增花費</h3>
       <form id="exp-form" autocomplete="off">
         <div class="grid2">
           <div><label>日期</label><select name="day" id="exp-day"></select></div>
-          <div><label>金額（日圓）</label><input name="amount" inputmode="decimal" placeholder="例：3200" required></div>
+          <div><label id="exp-amt-label">金額（日幣）</label><input name="amount" inputmode="decimal" placeholder="例：3200" required></div>
+        </div>
+        <label>付款幣別</label>
+        <div class="cats" id="exp-cur">
+          <label><input type="radio" name="cur" value="JPY" checked>🇯🇵 日幣 ¥</label>
+          <label><input type="radio" name="cur" value="TWD">🇹🇼 台幣 NT$</label>
         </div>
         <label>類型</label>
         <div class="cats" id="exp-cat">
@@ -281,7 +304,7 @@
     <div class="card">
       <h3 style="margin-top:0">設定</h3>
       <div class="grid2" id="m-names"></div>
-      <label>匯率（1 日圓 ＝ ? 台幣，只用來換算參考）</label>
+      <label>匯率（1 日幣 ＝ ? 台幣，用來換算台幣花費和顯示台幣金額）</label>
       <input id="m-rate" inputmode="decimal" placeholder="0.21">
     </div>
   </section>
@@ -626,12 +649,16 @@ function openItem(di, id, preset) {
 
 /* ---------- 記帳 ---------- */
 const ECATS = { food: '🍽️', shop: '🛍️', sight: '🌄', stay: '🛌', move: '🚙', other: '📦' };
+// 幣別：統計一律換算成日幣，台幣用設定裡的匯率換算
+const rateOf = () => state.rate > 0 ? state.rate : 0.21;
+const toJPY = e => (+e.amount || 0) / (e.cur === 'TWD' ? rateOf() : 1);
+const money = (n, cur) => cur === 'TWD' ? 'NT$' + Math.round(n).toLocaleString('zh-TW') : '¥' + Math.round(n).toLocaleString('ja-JP');
 const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
 const twd = n => state.rate > 0 ? 'NT$' + Math.round(n * state.rate).toLocaleString('zh-TW') : '';
 const members = () => state.members;
 // 一筆花費分到每個人身上的金額
 function shares(e) {
-  const n = members().length, out = Array(n).fill(0), amt = +e.amount || 0;
+  const n = members().length, out = Array(n).fill(0), amt = toJPY(e);
   if (e.type === 'personal') (e.who || []).forEach(i => { if (i < n) out[i] += amt; });
   else for (let i = 0; i < n; i++) out[i] += amt / n;
   return out;
@@ -640,10 +667,49 @@ const sumShares = list => list.reduce((acc, e) => shares(e).map((v, i) => acc[i]
 const expList = () => Object.entries(state.expenses).map(([id, e]) => ({ id, ...e })).sort((a, b) => (a.day - b.day) || (a.at || 0) - (b.at || 0));
 let editingExp = null;
 
+// 結算：每人「已付 − 應付」，再用最少筆數的轉帳互相抵銷
+const SELF_PAY = /各付|自付|自己付/;
+function settlement(list) {
+  const n = members().length, paid = Array(n).fill(0), owe = Array(n).fill(0), skipped = [];
+  list.forEach(e => {
+    const sh = shares(e), cost = sh.reduce((a, b) => a + b, 0);
+    if (e.payer && SELF_PAY.test(e.payer)) return;          // 各付各的：不用互相轉帳
+    const pi = members().findIndex(m => m.trim() === (e.payer || '').trim());
+    if (pi < 0) { skipped.push(e); return; }               // 沒填付款人或不是成員
+    paid[pi] += cost; sh.forEach((v, i) => owe[i] += v);
+  });
+  const bal = paid.map((p, i) => Math.round(p - owe[i]));
+  const cred = bal.map((b, i) => [i, b]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const debt = bal.map((b, i) => [i, -b]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const moves = [];
+  let ci = 0, di = 0;
+  while (ci < cred.length && di < debt.length) {
+    const amt = Math.min(cred[ci][1], debt[di][1]);
+    if (amt > 0) moves.push({ from: debt[di][0], to: cred[ci][0], amt });
+    cred[ci][1] -= amt; debt[di][1] -= amt;
+    if (cred[ci][1] <= 0) ci++;
+    if (debt[di][1] <= 0) di++;
+  }
+  return { paid, owe, bal, moves, skipped };
+}
+function renderSettle(list) {
+  const st = settlement(list), M = members();
+  const moves = st.moves.length
+    ? st.moves.map(m => `<div class="settle-move"><b>${esc(M[m.from])}</b><span class="arrow">→ 付給 →</span><b>${esc(M[m.to])}</b><span class="settle-amt">${yen(m.amt)}</span><small>${twd(m.amt)}</small></div>`).join('')
+    : `<div class="empty">${list.length ? '目前不用互相付錢 👍' : '還沒有花費'}</div>`;
+  const table = `<table class="settle-table"><tr><th></th>${M.map(m => `<th>${esc(m)}</th>`).join('')}</tr>
+    <tr><td>已付</td>${st.paid.map(v => `<td>${yen(v)}</td>`).join('')}</tr>
+    <tr><td>應付</td>${st.owe.map(v => `<td>${yen(v)}</td>`).join('')}</tr>
+    <tr class="bal"><td>差額</td>${st.bal.map(v => `<td class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${yen(Math.abs(v))}</td>`).join('')}</tr></table>`;
+  const warn = st.skipped.length ? `<p class="settle-warn">⚠️ 有 ${st.skipped.length} 筆沒有算進結算：付款人沒填，或不是成員名字（${st.skipped.map(e => esc(e.desc || '未命名')).join('、')}）。請把付款人改成成員名字；各自付的請填「各付各的」。</p>` : '';
+  $('#settle').innerHTML = moves + warn + table + '<p class="muted" style="margin:8px 0 0">差額＋是要收錢、−是要付錢。付款人填「各付各的」的花費不列入轉帳。</p>';
+}
+
 function renderMoney() {
   const list = expList(), per = sumShares(list), total = per.reduce((a, b) => a + b, 0);
   $('#m-total').textContent = yen(total);
   $('#m-total-twd').textContent = total ? '≈ ' + twd(total) : '';
+  renderSettle(list);
   $('#m-people').innerHTML = members().map((m, i) => `<div><span>${esc(m)}</span><b>${yen(per[i])}</b><small>${per[i] ? twd(per[i]) : ''}</small></div>`).join('');
   document.querySelectorAll('.m-n').forEach(el => el.textContent = members().length);
   // 表單選項
@@ -664,9 +730,9 @@ function renderMoney() {
       ${items.length ? `<div class="m-people sm">${members().map((m, i) => `<div><span>${esc(m)}</span><b>${yen(dp[i])}</b></div>`).join('')}</div>` +
         items.map(e => `<div class="exp-row">
           <div class="grow"><div class="exp-desc"><span class="emo">${ECATS[e.ecat] || ECATS.other}</span>${linkify(e.desc || '（未命名）')}</div>
-            <div class="muted">${e.type === 'personal' ? `👤 個人：${(e.who || []).map(i => esc(members()[i] ?? '?')).join('、')}${(e.who || []).length > 1 ? `（各 ${yen(e.amount)}）` : ''}` : `👥 總額・每人 ${yen(e.amount / members().length)}`}</div>
+            <div class="muted">${e.type === 'personal' ? `👤 個人：${(e.who || []).map(i => esc(members()[i] ?? '?')).join('、')}${(e.who || []).length > 1 ? `（各 ${money(e.amount, e.cur)}）` : ''}` : `👥 總額・每人 ${money(e.amount / members().length, e.cur)}`}</div>
             ${e.payer ? `<div class="muted">💳 付款：${esc(e.payer)}</div>` : ''}</div>
-          <div class="exp-amt">${yen(e.type === 'personal' ? e.amount * (e.who || []).length : e.amount)}</div>
+          <div class="exp-amt">${money(e.type === 'personal' ? e.amount * (e.who || []).length : e.amount, e.cur)}${e.cur === 'TWD' ? `<small>≈ ${yen(toJPY(e) * (e.type === 'personal' ? (e.who || []).length : 1))}</small>` : ''}</div>
           <div class="acts"><button class="icon" data-eedit="${e.id}" title="編輯">✏️</button><button class="icon" data-edel="${e.id}" title="刪除">🗑</button></div>
         </div>`).join('') : '<div class="empty">還沒有花費</div>'}
     </div>`;
@@ -684,18 +750,20 @@ function todayIndex() {
 function formData() {
   const f = $('#exp-form');
   return { day: +f.day.value, amount: parseFloat(String(f.amount.value).replace(/[,，\s¥円]/g, '')), desc: f.desc.value.trim(),
-    ecat: f.ecat.value, payer: f.payer.value.trim(), type: f.type.value, who: [...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value) };
+    ecat: f.ecat.value, cur: f.cur.value, payer: f.payer.value.trim(), type: f.type.value, who: [...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value) };
 }
 function updatePreview() {
   const f = $('#exp-form'), d = formData();
   $('#exp-who-row').hidden = d.type !== 'personal';
+  $('#exp-amt-label').textContent = d.cur === 'TWD' ? '金額（台幣）' : '金額（日幣）';
   if (!(d.amount > 0)) { $('#exp-preview').textContent = ''; return; }
-  if (d.type === 'personal') $('#exp-preview').textContent = d.who.length ? d.who.map(i => `${members()[i]} +${yen(d.amount)}`).join('　') : '請選擇是誰的花費';
-  else $('#exp-preview').textContent = `每人 +${yen(d.amount / members().length)}`;
+  if (d.type === 'personal') $('#exp-preview').textContent = d.who.length ? d.who.map(i => `${members()[i]} +${money(d.amount, d.cur)}`).join('　') : '請選擇是誰的花費';
+  else $('#exp-preview').textContent = `每人 +${money(d.amount / members().length, d.cur)}`;
 }
 function resetExpForm() {
   const f = $('#exp-form'), day = f.day.value, payer = f.payer.value;
-  f.reset(); f.day.value = day; f.payer.value = editingExp ? '' : payer;   // 連續記帳時保留付款人
+  const cur = f.cur.value;
+  f.reset(); f.day.value = day; f.payer.value = editingExp ? '' : payer; f.cur.value = cur;   // 連續記帳時保留付款人
   document.querySelectorAll('#exp-who input').forEach(x => x.checked = false);
   editingExp = null;
   $('#exp-form-title').textContent = '新增花費'; $('#exp-submit').textContent = '＋ 新增'; $('#exp-cancel').hidden = true;
@@ -708,7 +776,7 @@ $('#exp-form').addEventListener('submit', e => {
   const d = formData();
   if (!(d.amount > 0)) return alert('請輸入金額');
   if (d.type === 'personal' && !d.who.length) return alert('請選擇是誰的花費');
-  const rec = { day: d.day, amount: d.amount, desc: d.desc, ecat: d.ecat, ...(d.payer ? { payer: d.payer } : {}), type: d.type, ...(d.type === 'personal' ? { who: d.who } : {}) };
+  const rec = { day: d.day, amount: d.amount, cur: d.cur, desc: d.desc, ecat: d.ecat, ...(d.payer ? { payer: d.payer } : {}), type: d.type, ...(d.type === 'personal' ? { who: d.who } : {}) };
   const id = editingExp || 'e' + Date.now().toString(36) + uid();
   rec.at = state.expenses[id]?.at || Date.now();
   state.expenses[id] = rec;
@@ -719,12 +787,12 @@ $('#exp-days').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.edel) {
     const x = state.expenses[b.dataset.edel];
-    if (confirm(`刪除「${x.desc || '未命名'} ${yen(x.amount)}」？`)) { delete state.expenses[b.dataset.edel]; save('已刪除'); renderMoney(); }
+    if (confirm(`刪除「${x.desc || '未命名'} ${money(x.amount, x.cur)}」？`)) { delete state.expenses[b.dataset.edel]; save('已刪除'); renderMoney(); }
   }
   if (b.dataset.eedit) {
     const x = state.expenses[b.dataset.eedit], f = $('#exp-form');
     editingExp = b.dataset.eedit;
-    f.day.value = x.day; f.amount.value = x.amount; f.desc.value = x.desc || ''; f.type.value = x.type; f.ecat.value = x.ecat || 'other'; f.payer.value = x.payer || '';
+    f.day.value = x.day; f.amount.value = x.amount; f.desc.value = x.desc || ''; f.type.value = x.type; f.ecat.value = x.ecat || 'other'; f.cur.value = x.cur || 'JPY'; f.payer.value = x.payer || '';
     document.querySelectorAll('#exp-who input').forEach(c => c.checked = (x.who || []).includes(+c.value));
     $('#exp-form-title').textContent = '修改花費'; $('#exp-submit').textContent = '儲存修改'; $('#exp-cancel').hidden = false;
     updatePreview();

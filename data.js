@@ -175,4 +175,29 @@ const PATCHES = [
       if (st.flightNote && !st.flightNoteOut) st.flightNoteOut = st.flightNote;
     },
   },
+  {
+    id: '2026-12-28-prep-list',
+    apply(st) {
+      st.prep ||= {};
+      const items = [
+        ['ticket', '✈️', '機票', '航空公司、訂位代號、票價'],
+        ['hotel', '🏨', '住宿', '飯店、訂單編號、付款方式'],
+        ['car', '🚗', '租車', '租車公司、預約編號、取還車地點'],
+        ['license', '🪪', '駕照日文譯本', '監理站辦理，開車的人都要帶'],
+        ['passport', '🛂', '護照效期', '確認每個人的護照效期'],
+        ['insurance', '🛡️', '旅平險／不便險', '保險公司、保單號碼、費用'],
+        ['esim', '📶', 'eSIM／網卡', '方案、天數、費用、安裝方式'],
+        ['vjw', '📝', 'Visit Japan Web', '入境、海關資料，出發前填好截 QR Code'],
+        ['cash', '💴', '換日幣', '金額、在哪裡換'],
+      ];
+      items.forEach(([k, icon, name, hint], i) => { if (!st.prep[k]) st.prep[k] = { icon, name, hint, done: false, detail: '', o: i }; });
+      // 這些預設待辦已經移到「行前準備」：打過勾的帶過去，再從待辦清單拿掉（自己新增的不會動）
+      const moved = { '訂機票（1/6 去、1/10 回）': ['ticket'], '訂住宿（4 晚）': ['hotel'], '決定是否租車，預約租車': ['car'], '辦駕照日文譯本（若租車）': ['license'], '確認護照效期': ['passport'], '買旅平險／網卡或 eSIM': ['insurance', 'esim'], 'Visit Japan Web 填寫入境資料': ['vjw'], '預購美麗海水族館等門票': [] };
+      st.todos = (st.todos || []).filter(t => {
+        if (!(t.text in moved)) return true;
+        if (t.done) moved[t.text].forEach(k => { st.prep[k].done = true; });
+        return false;
+      });
+    },
+  },
 ];

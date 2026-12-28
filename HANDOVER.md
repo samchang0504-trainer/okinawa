@@ -31,6 +31,7 @@
 - **行程**：每天可新增、編輯、刪除項目，項目依時間排序，每天的主題可改。
   - 吃飯項目有訂位狀態 `resv`：`yes` ✅ 已訂位／`no` ⏳ 未訂位／`none` 不用訂位。`no` 或還沒選時，整格加桃紅色外框（`.item.unbooked`）。
   - 項目類型（表情貼）：`shop` 🛍️ 購物、`food` 🍽️ 吃飯、`sight` 🌄 景點、`stay` 🛌 住宿、`move` 🚙 交通。
+- **行前準備**（準備分頁最上面）：`state.prep = {id: {icon, name, hint, done, detail, o}}`，`o` 是排序。同步時每項各自更新（`sync.js` 的 `flat()` 也把 `prep` 攤平）。預設 9 項由更新包 `2026-12-28-prep-list` 加入，同時把舊的預設待辦（機票、住宿、租車…）從待辦清單移除，打過勾的會帶到對應項目。新增時開頭打表情貼會當作圖示，沒打就用 📌。
 - **記帳**（取代原本的景點分頁，`<section id="money">`）：
   - `state.expenses` 是 `{id: {day, amount, desc, type, who, at}}` 的物件，同步時每筆花費各自更新（`sync.js` 的 `flat()` 把 `expenses` 跟 `days`、`prefs` 一樣攤平），多人同時記帳不會互相覆蓋。
   - 每筆還有 `ecat`（類型：food 🍽️／shop 🛍️／sight 🌄／stay 🛌／move 🚙／other 📦）和 `payer`（付款人，下拉選單：成員＋「各付各的」；舊資料裡不在選單的名字會補進選單；連續新增時保留上一次的付款人；改成員名字時付款人會跟著改）。

@@ -188,6 +188,19 @@
   input:focus, textarea:focus, select:focus { outline: 2px solid var(--shu); outline-offset: -1px; border-color: var(--shu); }
   textarea { min-height: 70px; resize: vertical; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .prep-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .prep-prog { font-size: .82rem; color: var(--shu); font-weight: 700; letter-spacing: .08em; }
+  .prep-prog.all { color: #1d6b3a; }
+  .prep-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+  .prep-check input { width: 20px; height: 20px; margin-top: 8px; accent-color: var(--shu); }
+  .prep-name { display: flex; align-items: center; gap: 6px; }
+  .prep-name .emo { font-size: 1.1rem; }
+  .prep-name input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 4px 0; font-weight: 700; font-size: 1rem; }
+  .prep-name input:focus { outline: none; border-bottom: 1px solid var(--ink); }
+  .prep-state { font-size: .72rem; padding: 2px 6px; border: 1px solid var(--shu); color: var(--shu); white-space: nowrap; }
+  .prep-item.done .prep-state { border-color: #1d6b3a; color: #1d6b3a; }
+  .prep-item.done .prep-name input { color: var(--muted); text-decoration: line-through; }
+  .prep-detail { margin-top: 4px; font-size: .88rem; padding: 6px 8px; }
   .check { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hair); }
   .check:first-child { border-top: 0; }
   .check input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--shu); }
@@ -319,6 +332,14 @@
 
   <!-- 準備 -->
   <section id="prep">
+    <div class="card" id="prep-card">
+      <div class="prep-head"><h3 style="margin:0">行前準備</h3><span class="prep-prog" id="prep-prog"></span></div>
+      <div id="prep-list"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="prep-input" placeholder="新增項目，例：🔌 行動電源" style="flex:1">
+        <button class="btn" id="prep-add">新增</button>
+      </div>
+    </div>
     <div class="card">
       <h3 style="margin-top:0">航班</h3>
       <div class="flight-block">
@@ -485,6 +506,7 @@ function merge(saved) {
   saved.members ||= ['成員1', '成員2', '成員3', '成員4'];
   if (saved.rate === undefined) saved.rate = 0.21;
   saved.todos ||= [];
+  saved.prep ||= {};
   saved.hotels ||= structuredClone(DEFAULT_DATA.hotels);
   // 舊資料沒有類型時，套用預設行程的類型
   const defCat = {};
@@ -865,6 +887,51 @@ $('#hotels').addEventListener('change', e => {
   const el = e.target; if (!el.dataset.hotel) return;
   state.hotels[+el.dataset.hotel][el.dataset.k] = el.value.trim(); save('已儲存'); renderHeader(); $('#hotel-link-' + el.dataset.hotel).innerHTML = hotelLink(state.hotels[+el.dataset.hotel], 'link map');
 });
+// 行前準備：state.prep = {id: {icon, name, done, detail, o}}，同步時每項各自更新
+const prepList = () => Object.entries(state.prep || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+function renderPrepProg() {
+  const l = prepList(), d = l.filter(x => x.done).length;
+  $('#prep-prog').textContent = l.length ? `已完成 ${d} / ${l.length}` : '';
+  $('#prep-prog').classList.toggle('all', l.length > 0 && d === l.length);
+}
+function renderPrep() {
+  const l = prepList();
+  $('#prep-list').innerHTML = l.map(x => `
+    <div class="prep-item${x.done ? ' done' : ''}">
+      <label class="prep-check"><input type="checkbox" data-pdone="${x.id}" ${x.done ? 'checked' : ''}></label>
+      <div class="grow">
+        <div class="prep-name">${x.icon ? `<span class="emo">${esc(x.icon)}</span>` : ''}<input data-pname="${x.id}" value="${esc(x.name || '')}" aria-label="項目名稱"><span class="prep-state">${x.done ? '✅ 已完成' : '未完成'}</span></div>
+        <input class="prep-detail" data-pdetail="${x.id}" value="${esc(x.detail || '')}" placeholder="${esc(x.hint || '廠商、訂單編號、費用、網址…')}">
+        <div class="link-preview">${x.detail && URL_RE.test(x.detail) ? linkify(x.detail) : ''}</div>
+      </div>
+      <button class="icon" data-prm="${x.id}" title="刪除">🗑</button>
+    </div>`).join('') || '<div class="empty">沒有項目</div>';
+  URL_RE.lastIndex = 0;
+  renderPrepProg();
+}
+$('#prep-list').addEventListener('change', e => {
+  const el = e.target, id = el.dataset.pdone || el.dataset.pname || el.dataset.pdetail, x = state.prep[id];
+  if (!x) return;
+  if (el.dataset.pdone) { x.done = el.checked; save(el.checked ? '已完成 ✅' : '已取消'); renderPrep(); return; }
+  if (el.dataset.pname) x.name = el.value.trim();
+  if (el.dataset.pdetail) x.detail = el.value.trim();
+  save('已儲存'); renderPrep();
+});
+$('#prep-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-prm]'); if (!b) return;
+  const x = state.prep[b.dataset.prm];
+  if (confirm(`刪除「${x.name}」？`)) { delete state.prep[b.dataset.prm]; save('已刪除'); renderPrep(); }
+});
+function addPrep() {
+  const v = $('#prep-input').value.trim(); if (!v) return;
+  const m = v.match(/^(\p{Extended_Pictographic}[\uFE0F\u200D\p{Extended_Pictographic}]*)\s*(.*)$/u);
+  const o = Math.max(0, ...prepList().map(x => x.o ?? 0)) + 1;
+  state.prep['p' + Date.now().toString(36) + uid()] = { icon: m ? m[1] : '📌', name: m ? m[2] || v : v, done: false, detail: '', o };
+  $('#prep-input').value = ''; save('已新增'); renderPrep();
+}
+$('#prep-add').onclick = addPrep;
+$('#prep-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) addPrep(); });
+
 function renderTodos() {
   $('#todos').innerHTML = state.todos.map((t, i) => `
     <div class="check">
@@ -939,6 +1006,7 @@ $('#reset').onclick = async () => {
 function renderAll() {
   const focus = document.activeElement;   // 別人同步過來時，不要打斷正在輸入的欄位
   renderHeader(); renderDatebar(); renderDays(); renderMoney(); renderTodos();
+  if (!$('#prep-list').contains(focus)) renderPrep(); else renderPrepProg();
   if (!$('#hotels').contains(focus)) renderHotels();
   document.querySelectorAll('[data-bind]').forEach(el => { if (el !== focus) el.value = state[el.dataset.bind] || ''; renderPreview(el); });
   if ($('#arrive-time') !== focus) $('#arrive-time').value = state.arriveTime || '';

@@ -114,7 +114,31 @@
   .btn.sm { padding: 4px 12px; font-size: .8rem; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-  /* ---- 景點 ---- */
+  /* ---- 記帳 ---- */
+  .money-total { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+  .money-total span { font-size: .85rem; letter-spacing: .2em; color: var(--muted); }
+  .money-total b { font-family: var(--serif); font-size: 2.2rem; font-weight: 900; letter-spacing: .02em; }
+  .money-total small { color: var(--muted); }
+  .m-people { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 12px; }
+  .m-people > div { padding: 6px 8px; border-left: 1px solid var(--hair); min-width: 0; }
+  .m-people > div:first-child { border-left: 0; padding-left: 0; }
+  .m-people span { display: block; font-size: .78rem; color: var(--muted); letter-spacing: .08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-people b { display: block; font-family: var(--serif); font-size: 1.15rem; font-weight: 700; color: var(--shu); }
+  .m-people small { display: block; font-size: .72rem; color: var(--muted); }
+  .m-people.sm { margin: 6px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--hair); }
+  .m-people.sm b { font-size: .98rem; color: var(--ink); }
+  .exp-day-total { font-size: .85rem; color: var(--muted); letter-spacing: .1em; }
+  .exp-day-total b { font-family: var(--serif); font-size: 1.25rem; color: var(--ink); margin-left: 4px; }
+  .exp-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hair); }
+  .m-people.sm + .exp-row { border-top: 0; }
+  .exp-row .grow { flex: 1; min-width: 0; }
+  .exp-desc { font-weight: 700; overflow-wrap: anywhere; }
+  .exp-amt { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+  .exp-row .acts { display: flex; }
+  #exp-who-row[hidden] { display: none; }
+  @media (max-width: 420px) { .m-people > div { padding: 4px 5px; } .m-people b { font-size: 1rem; } }
+
+  /* ---- 景點（舊） ---- */
   .tag { display: inline-block; font-size: .7rem; padding: 0 7px; border: 1px solid var(--ink); color: var(--ink); margin-right: 8px; vertical-align: 3px; font-family: var(--sans); font-weight: 500; letter-spacing: .1em; }
   .tag.s { background: var(--shu); border-color: var(--shu); color: #fff; }
   .tag.c { background: var(--ink); color: var(--paper); }
@@ -192,7 +216,7 @@
 <div class="topbar" id="topbar">
 <nav>
   <button data-tab="plan" class="active">行程</button>
-  <button data-tab="spots">景點</button>
+  <button data-tab="money">記帳</button>
   <button data-tab="prep">準備</button>
   <button data-tab="info">資訊</button>
 </nav>
@@ -203,17 +227,51 @@
   <!-- 行程 -->
   <section id="plan" class="active">
     <div class="card muted" id="plan-hint">
-      行程還沒排定。可以先到「📍 景點」標記想去 ❤️／不想去 ✕，再把景點加到某一天；也可以直接在下面每一天新增項目。
+      行程還沒排定，可以直接在下面每一天新增項目。
     </div>
     <div id="days"></div>
   </section>
 
-  <!-- 景點 -->
-  <section id="spots">
-    <div class="filters" id="area-filters"></div>
-    <div class="card summary" id="pref-summary"></div>
-    <div id="spot-list"></div>
-    <div class="row" style="margin-top:6px"><button class="btn ghost" id="add-spot">＋ 新增自訂景點</button></div>
+  <!-- 記帳 -->
+  <section id="money">
+    <div class="card money-sum">
+      <div class="money-total"><span>總花費</span><b id="m-total">¥0</b><small id="m-total-twd"></small></div>
+      <div class="m-people" id="m-people"></div>
+    </div>
+
+    <div class="card" id="exp-form-card">
+      <h3 style="margin-top:0" id="exp-form-title">新增花費</h3>
+      <form id="exp-form" autocomplete="off">
+        <div class="grid2">
+          <div><label>日期</label><select name="day" id="exp-day"></select></div>
+          <div><label>金額（日圓）</label><input name="amount" inputmode="decimal" placeholder="例：3200" required></div>
+        </div>
+        <label>項目</label><input name="desc" placeholder="例：午餐、門票、加油">
+        <label>分攤方式</label>
+        <div class="cats" id="exp-type">
+          <label><input type="radio" name="type" value="all" checked>👥 總額（÷<span class="m-n">4</span> 平分）</label>
+          <label><input type="radio" name="type" value="personal">👤 個人</label>
+        </div>
+        <div id="exp-who-row" hidden>
+          <label>誰的花費？（可複選，每個選到的人各加這個金額）</label>
+          <div class="cats" id="exp-who"></div>
+        </div>
+        <p class="muted" id="exp-preview" style="margin:10px 0 0"></p>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" type="submit" id="exp-submit">＋ 新增</button>
+          <button class="btn ghost" type="button" id="exp-cancel" hidden>取消修改</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="exp-days"></div>
+
+    <div class="card">
+      <h3 style="margin-top:0">設定</h3>
+      <div class="grid2" id="m-names"></div>
+      <label>匯率（1 日圓 ＝ ? 台幣，只用來換算參考）</label>
+      <input id="m-rate" inputmode="decimal" placeholder="0.21">
+    </div>
   </section>
 
   <!-- 準備 -->
@@ -337,19 +395,6 @@
   </form>
 </dialog>
 
-<dialog id="spot-dlg">
-  <form method="dialog" id="spot-form">
-    <h3>新增自訂景點</h3>
-    <label>名稱</label><input name="name" required>
-    <label>區域</label>
-    <select name="area"><option value="s">南部</option><option value="c">中部</option><option value="n">北部</option><option value="i">離島</option></select>
-    <label>說明</label><textarea name="desc"></textarea>
-    <div class="row" style="justify-content:flex-end;margin-top:14px">
-      <button class="btn ghost" value="cancel" formnovalidate>取消</button>
-      <button class="btn" value="ok">新增</button>
-    </div>
-  </form>
-</dialog>
 
 <div class="toast" id="toast"></div>
 
@@ -384,6 +429,9 @@ function merge(saved) {
   const ids = new Set(saved.spots.map(s => s.id));
   DEFAULT_DATA.spots.forEach(s => { if (!ids.has(s.id)) saved.spots.push(structuredClone(s)); });
   saved.prefs ||= {};
+  saved.expenses ||= {};
+  saved.members ||= ['成員1', '成員2', '成員3', '成員4'];
+  if (saved.rate === undefined) saved.rate = 0.21;
   saved.todos ||= [];
   saved.hotels ||= structuredClone(DEFAULT_DATA.hotels);
   // 舊資料沒有類型時，套用預設行程的類型
@@ -425,16 +473,18 @@ function renderDatebar() {
 }
 $('#datebar').onclick = e => {
   const b = e.target.closest('[data-jump]'); if (!b) return;
-  showTab('plan');
-  document.getElementById('day-' + b.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const money = $('#money').classList.contains('active');
+  if (!money) showTab('plan');
+  document.getElementById((money ? 'exp-day-' : 'day-') + b.dataset.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 function setTopbarH() { document.documentElement.style.setProperty('--topbar-h', $('#topbar').offsetHeight + 8 + 'px'); }
 // 捲動時標示目前看到的是哪一天
 function updateDatebar() {
   let cur = -1;
-  if ($('#plan').classList.contains('active')) {
+  const sec = document.querySelector('main section.active');
+  if (sec && (sec.id === 'plan' || sec.id === 'money')) {
     const line = $('#topbar').offsetHeight + 20;
-    document.querySelectorAll('.day-card').forEach((c, i) => { if (c.getBoundingClientRect().top <= line) cur = i; });
+    sec.querySelectorAll('.day-card').forEach((c, i) => { if (c.getBoundingClientRect().top <= line) cur = i; });
     if (cur < 0 && scrollY < 5) cur = -1;
   }
   document.querySelectorAll('#datebar button').forEach((b, i) => b.classList.toggle('active', i === cur));
@@ -562,50 +612,115 @@ function openItem(di, id, preset) {
   dlg.returnValue = ''; dlg.showModal();
 }
 
-/* ---------- 景點 ---------- */
-let areaFilter = 'all';
-function renderFilters() {
-  const opts = { all: '全部', want: '❤️ 想去', ...AREAS };
-  $('#area-filters').innerHTML = Object.entries(opts).map(([k, v]) => `<button data-f="${k}" class="${k === areaFilter ? 'active' : ''}">${v}</button>`).join('');
+/* ---------- 記帳 ---------- */
+const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+const twd = n => state.rate > 0 ? 'NT$' + Math.round(n * state.rate).toLocaleString('zh-TW') : '';
+const members = () => state.members;
+// 一筆花費分到每個人身上的金額
+function shares(e) {
+  const n = members().length, out = Array(n).fill(0), amt = +e.amount || 0;
+  if (e.type === 'personal') (e.who || []).forEach(i => { if (i < n) out[i] += amt; });
+  else for (let i = 0; i < n; i++) out[i] += amt / n;
+  return out;
 }
-$('#area-filters').onclick = e => { const b = e.target.closest('button'); if (!b) return; areaFilter = b.dataset.f; renderFilters(); renderSpots(); };
+const sumShares = list => list.reduce((acc, e) => shares(e).map((v, i) => acc[i] + v), Array(members().length).fill(0));
+const expList = () => Object.entries(state.expenses).map(([id, e]) => ({ id, ...e })).sort((a, b) => (a.day - b.day) || (a.at || 0) - (b.at || 0));
+let editingExp = null;
 
-function renderSpots() {
-  const want = state.spots.filter(s => state.prefs[s.id] === 'want'), skip = state.spots.filter(s => state.prefs[s.id] === 'skip');
-  $('#pref-summary').innerHTML = `<b>❤️ 想去 ${want.length}</b>：${want.map(s => linkify(s.name)).join('、') || '—'}<br><b>✕ 不想去 ${skip.length}</b>：${skip.map(s => linkify(s.name)).join('、') || '—'}`;
-  const list = state.spots.filter(s => areaFilter === 'all' || (areaFilter === 'want' ? state.prefs[s.id] === 'want' : s.area === areaFilter));
-  $('#spot-list').innerHTML = list.map(s => {
-    const p = state.prefs[s.id];
-    return `<div class="card spot ${p || ''}">
-      <h3><span class="tag ${s.area}">${AREAS[s.area]}</span>${linkify(s.name)}</h3>
-      <p>${linkify(s.desc)}</p>
-      ${s.tip ? `<p class="tip">💡 ${linkify(s.tip)}</p>` : ''}
-      <div class="pref">
-        <button data-want="${s.id}" class="${p === 'want' ? 'on-want' : ''}">❤️ 想去</button>
-        <button data-skip="${s.id}" class="${p === 'skip' ? 'on-skip' : ''}">✕ 不想去</button>
-        <button data-addspot="${s.id}">＋ 加到行程</button>
-        ${s.custom ? `<button data-rmspot="${s.id}">🗑 刪除</button>` : ''}
+function renderMoney() {
+  const list = expList(), per = sumShares(list), total = per.reduce((a, b) => a + b, 0);
+  $('#m-total').textContent = yen(total);
+  $('#m-total-twd').textContent = total ? '≈ ' + twd(total) : '';
+  $('#m-people').innerHTML = members().map((m, i) => `<div><span>${esc(m)}</span><b>${yen(per[i])}</b><small>${per[i] ? twd(per[i]) : ''}</small></div>`).join('');
+  document.querySelectorAll('.m-n').forEach(el => el.textContent = members().length);
+  // 表單選項
+  const daySel = $('#exp-day'), keepDay = daySel.value;
+  daySel.innerHTML = state.days.map((d, i) => `<option value="${i}">Day ${i + 1}・${esc(d.label)}</option>`).join('');
+  daySel.value = keepDay || todayIndex();
+  const checked = new Set([...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value));
+  $('#exp-who').innerHTML = members().map((m, i) => `<label><input type="checkbox" value="${i}" ${checked.has(i) ? 'checked' : ''}>${esc(m)}</label>`).join('');
+  // 每天
+  $('#exp-days').innerHTML = state.days.map((d, di) => {
+    const items = list.filter(e => e.day === di), dp = sumShares(items), dt = dp.reduce((a, b) => a + b, 0);
+    return `<div class="card day-card exp-day" id="exp-day-${di}">
+      <div class="day-head">
+        <h2><span class="dnum">${String(di + 1).padStart(2, '0')}</span><span class="ddate">${esc(d.label.split('（')[0])}<small>${esc(d.label.includes('（') ? '（' + d.label.split('（')[1] : '')}</small></span></h2>
+        <span class="exp-day-total">當日 <b>${yen(dt)}</b></span>
       </div>
+      ${items.length ? `<div class="m-people sm">${members().map((m, i) => `<div><span>${esc(m)}</span><b>${yen(dp[i])}</b></div>`).join('')}</div>` +
+        items.map(e => `<div class="exp-row">
+          <div class="grow"><div class="exp-desc">${linkify(e.desc || '（未命名）')}</div>
+            <div class="muted">${e.type === 'personal' ? `👤 個人：${(e.who || []).map(i => esc(members()[i] ?? '?')).join('、')}${(e.who || []).length > 1 ? `（各 ${yen(e.amount)}）` : ''}` : `👥 總額・每人 ${yen(e.amount / members().length)}`}</div></div>
+          <div class="exp-amt">${yen(e.type === 'personal' ? e.amount * (e.who || []).length : e.amount)}</div>
+          <div class="acts"><button class="icon" data-eedit="${e.id}" title="編輯">✏️</button><button class="icon" data-edel="${e.id}" title="刪除">🗑</button></div>
+        </div>`).join('') : '<div class="empty">還沒有花費</div>'}
     </div>`;
-  }).join('') || '<div class="empty">沒有符合的景點</div>';
+  }).join('');
+  // 設定
+  const nameBox = $('#m-names');
+  if (!nameBox.contains(document.activeElement)) nameBox.innerHTML = members().map((m, i) => `<div><label>成員 ${i + 1}</label><input data-member="${i}" value="${esc(m)}"></div>`).join('');
+  if (document.activeElement !== $('#m-rate')) $('#m-rate').value = state.rate || '';
+  updatePreview();
 }
-$('#spot-list').onclick = e => {
+function todayIndex() {
+  const t = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  return Math.max(0, ['2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-10'].indexOf(t));
+}
+function formData() {
+  const f = $('#exp-form');
+  return { day: +f.day.value, amount: parseFloat(String(f.amount.value).replace(/[,，\s¥円]/g, '')), desc: f.desc.value.trim(),
+    type: f.type.value, who: [...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value) };
+}
+function updatePreview() {
+  const f = $('#exp-form'), d = formData();
+  $('#exp-who-row').hidden = d.type !== 'personal';
+  if (!(d.amount > 0)) { $('#exp-preview').textContent = ''; return; }
+  if (d.type === 'personal') $('#exp-preview').textContent = d.who.length ? d.who.map(i => `${members()[i]} +${yen(d.amount)}`).join('　') : '請選擇是誰的花費';
+  else $('#exp-preview').textContent = `每人 +${yen(d.amount / members().length)}`;
+}
+function resetExpForm() {
+  const f = $('#exp-form'), day = f.day.value;
+  f.reset(); f.day.value = day;
+  document.querySelectorAll('#exp-who input').forEach(x => x.checked = false);
+  editingExp = null;
+  $('#exp-form-title').textContent = '新增花費'; $('#exp-submit').textContent = '＋ 新增'; $('#exp-cancel').hidden = true;
+  updatePreview();
+}
+$('#exp-form').addEventListener('input', updatePreview);
+$('#exp-form').addEventListener('change', updatePreview);
+$('#exp-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = formData();
+  if (!(d.amount > 0)) return alert('請輸入金額');
+  if (d.type === 'personal' && !d.who.length) return alert('請選擇是誰的花費');
+  const rec = { day: d.day, amount: d.amount, desc: d.desc, type: d.type, ...(d.type === 'personal' ? { who: d.who } : {}) };
+  const id = editingExp || 'e' + Date.now().toString(36) + uid();
+  rec.at = state.expenses[id]?.at || Date.now();
+  state.expenses[id] = rec;
+  save(editingExp ? '已修改' : '已新增'); resetExpForm(); renderMoney();
+});
+$('#exp-cancel').onclick = resetExpForm;
+$('#exp-days').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const toggle = (id, v) => { state.prefs[id] = state.prefs[id] === v ? undefined : v; save(); renderSpots(); };
-  if (b.dataset.want) toggle(b.dataset.want, 'want');
-  if (b.dataset.skip) toggle(b.dataset.skip, 'skip');
-  if (b.dataset.addspot) { const s = state.spots.find(x => x.id === b.dataset.addspot); openItem(0, null, { title: s.name, note: s.tip || '', cat: ['parco','mainplace','ashibinaa','american','rycom','kokusai','makishi','senaga','tsuboya'].includes(s.id) ? 'shop' : 'sight' }); }
-  if (b.dataset.rmspot && confirm('刪除這個自訂景點？')) { state.spots = state.spots.filter(x => x.id !== b.dataset.rmspot); save('已刪除'); renderSpots(); }
-};
-$('#add-spot').onclick = () => {
-  const f = $('#spot-form'), dlg = $('#spot-dlg'); f.reset();
-  dlg.onclose = () => {
-    if (dlg.returnValue !== 'ok' || !f.name.value.trim()) return;
-    state.spots.push({ id: 'c-' + uid(), name: f.name.value.trim(), area: f.area.value, desc: f.desc.value.trim(), custom: true });
-    save('已新增'); renderSpots();
-  };
-  dlg.returnValue = ''; dlg.showModal();
-};
+  if (b.dataset.edel) {
+    const x = state.expenses[b.dataset.edel];
+    if (confirm(`刪除「${x.desc || '未命名'} ${yen(x.amount)}」？`)) { delete state.expenses[b.dataset.edel]; save('已刪除'); renderMoney(); }
+  }
+  if (b.dataset.eedit) {
+    const x = state.expenses[b.dataset.eedit], f = $('#exp-form');
+    editingExp = b.dataset.eedit;
+    f.day.value = x.day; f.amount.value = x.amount; f.desc.value = x.desc || ''; f.type.value = x.type;
+    document.querySelectorAll('#exp-who input').forEach(c => c.checked = (x.who || []).includes(+c.value));
+    $('#exp-form-title').textContent = '修改花費'; $('#exp-submit').textContent = '儲存修改'; $('#exp-cancel').hidden = false;
+    updatePreview();
+    $('#exp-form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
+$('#m-names').addEventListener('change', e => {
+  const el = e.target; if (el.dataset.member === undefined) return;
+  state.members[+el.dataset.member] = el.value.trim() || `成員${+el.dataset.member + 1}`; save('已儲存'); renderMoney();
+});
+$('#m-rate').addEventListener('change', e => { state.rate = parseFloat(e.target.value) || 0; save('已儲存'); renderMoney(); });
 
 /* ---------- 準備 ---------- */
 // 輸入框裡有網址時，在下面顯示可以點的連結
@@ -705,7 +820,7 @@ $('#reset').onclick = async () => {
 
 function renderAll() {
   const focus = document.activeElement;   // 別人同步過來時，不要打斷正在輸入的欄位
-  renderHeader(); renderDatebar(); renderDays(); renderFilters(); renderSpots(); renderTodos();
+  renderHeader(); renderDatebar(); renderDays(); renderMoney(); renderTodos();
   if (!$('#hotels').contains(focus)) renderHotels();
   document.querySelectorAll('[data-bind]').forEach(el => { if (el !== focus) el.value = state[el.dataset.bind] || ''; renderPreview(el); });
   if ($('#arrive-time') !== focus) $('#arrive-time').value = state.arriveTime || '';

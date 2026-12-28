@@ -50,7 +50,7 @@ function flat(remote) {
   const out = new Map();
   for (const [k, v] of Object.entries(remote)) {
     if (k === 'updatedAt') continue;
-    if ((k === 'days' || k === 'prefs') && v && typeof v === 'object' && !Array.isArray(v)) {
+    if ((k === 'days' || k === 'prefs' || k === 'expenses') && v && typeof v === 'object' && !Array.isArray(v)) {
       for (const [k2, v2] of Object.entries(v)) if (v2 != null) out.set(k + '\u0000' + k2, JSON.stringify(v2));
     } else out.set(k, JSON.stringify(v));
   }

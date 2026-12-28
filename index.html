@@ -133,6 +133,7 @@
   .m-people.sm + .exp-row { border-top: 0; }
   .exp-row .grow { flex: 1; min-width: 0; }
   .exp-desc { font-weight: 700; overflow-wrap: anywhere; }
+  .exp-desc .emo { margin-right: 6px; }
   .exp-amt { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
   .exp-row .acts { display: flex; }
   #exp-who-row[hidden] { display: none; }
@@ -246,7 +247,18 @@
           <div><label>日期</label><select name="day" id="exp-day"></select></div>
           <div><label>金額（日圓）</label><input name="amount" inputmode="decimal" placeholder="例：3200" required></div>
         </div>
+        <label>類型</label>
+        <div class="cats" id="exp-cat">
+          <label><input type="radio" name="ecat" value="food" checked>🍽️ 吃飯</label>
+          <label><input type="radio" name="ecat" value="shop">🛍️ 購物</label>
+          <label><input type="radio" name="ecat" value="sight">🌄 景點</label>
+          <label><input type="radio" name="ecat" value="stay">🛌 住宿</label>
+          <label><input type="radio" name="ecat" value="move">🚙 交通</label>
+          <label><input type="radio" name="ecat" value="other">📦 其他</label>
+        </div>
         <label>項目</label><input name="desc" placeholder="例：午餐、門票、加油">
+        <label>💳 付款人</label><input name="payer" list="payer-list" placeholder="例：Sam、媽媽、各付各的">
+        <datalist id="payer-list"></datalist>
         <label>分攤方式</label>
         <div class="cats" id="exp-type">
           <label><input type="radio" name="type" value="all" checked>👥 總額（÷<span class="m-n">4</span> 平分）</label>
@@ -613,6 +625,7 @@ function openItem(di, id, preset) {
 }
 
 /* ---------- 記帳 ---------- */
+const ECATS = { food: '🍽️', shop: '🛍️', sight: '🌄', stay: '🛌', move: '🚙', other: '📦' };
 const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
 const twd = n => state.rate > 0 ? 'NT$' + Math.round(n * state.rate).toLocaleString('zh-TW') : '';
 const members = () => state.members;
@@ -639,6 +652,7 @@ function renderMoney() {
   daySel.value = keepDay || todayIndex();
   const checked = new Set([...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value));
   $('#exp-who').innerHTML = members().map((m, i) => `<label><input type="checkbox" value="${i}" ${checked.has(i) ? 'checked' : ''}>${esc(m)}</label>`).join('');
+  $('#payer-list').innerHTML = [...new Set([...members(), ...list.map(e => e.payer).filter(Boolean)])].map(n => `<option value="${esc(n)}">`).join('');
   // 每天
   $('#exp-days').innerHTML = state.days.map((d, di) => {
     const items = list.filter(e => e.day === di), dp = sumShares(items), dt = dp.reduce((a, b) => a + b, 0);
@@ -649,8 +663,9 @@ function renderMoney() {
       </div>
       ${items.length ? `<div class="m-people sm">${members().map((m, i) => `<div><span>${esc(m)}</span><b>${yen(dp[i])}</b></div>`).join('')}</div>` +
         items.map(e => `<div class="exp-row">
-          <div class="grow"><div class="exp-desc">${linkify(e.desc || '（未命名）')}</div>
-            <div class="muted">${e.type === 'personal' ? `👤 個人：${(e.who || []).map(i => esc(members()[i] ?? '?')).join('、')}${(e.who || []).length > 1 ? `（各 ${yen(e.amount)}）` : ''}` : `👥 總額・每人 ${yen(e.amount / members().length)}`}</div></div>
+          <div class="grow"><div class="exp-desc"><span class="emo">${ECATS[e.ecat] || ECATS.other}</span>${linkify(e.desc || '（未命名）')}</div>
+            <div class="muted">${e.type === 'personal' ? `👤 個人：${(e.who || []).map(i => esc(members()[i] ?? '?')).join('、')}${(e.who || []).length > 1 ? `（各 ${yen(e.amount)}）` : ''}` : `👥 總額・每人 ${yen(e.amount / members().length)}`}</div>
+            ${e.payer ? `<div class="muted">💳 付款：${esc(e.payer)}</div>` : ''}</div>
           <div class="exp-amt">${yen(e.type === 'personal' ? e.amount * (e.who || []).length : e.amount)}</div>
           <div class="acts"><button class="icon" data-eedit="${e.id}" title="編輯">✏️</button><button class="icon" data-edel="${e.id}" title="刪除">🗑</button></div>
         </div>`).join('') : '<div class="empty">還沒有花費</div>'}
@@ -669,7 +684,7 @@ function todayIndex() {
 function formData() {
   const f = $('#exp-form');
   return { day: +f.day.value, amount: parseFloat(String(f.amount.value).replace(/[,，\s¥円]/g, '')), desc: f.desc.value.trim(),
-    type: f.type.value, who: [...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value) };
+    ecat: f.ecat.value, payer: f.payer.value.trim(), type: f.type.value, who: [...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value) };
 }
 function updatePreview() {
   const f = $('#exp-form'), d = formData();
@@ -679,8 +694,8 @@ function updatePreview() {
   else $('#exp-preview').textContent = `每人 +${yen(d.amount / members().length)}`;
 }
 function resetExpForm() {
-  const f = $('#exp-form'), day = f.day.value;
-  f.reset(); f.day.value = day;
+  const f = $('#exp-form'), day = f.day.value, payer = f.payer.value;
+  f.reset(); f.day.value = day; f.payer.value = editingExp ? '' : payer;   // 連續記帳時保留付款人
   document.querySelectorAll('#exp-who input').forEach(x => x.checked = false);
   editingExp = null;
   $('#exp-form-title').textContent = '新增花費'; $('#exp-submit').textContent = '＋ 新增'; $('#exp-cancel').hidden = true;
@@ -693,7 +708,7 @@ $('#exp-form').addEventListener('submit', e => {
   const d = formData();
   if (!(d.amount > 0)) return alert('請輸入金額');
   if (d.type === 'personal' && !d.who.length) return alert('請選擇是誰的花費');
-  const rec = { day: d.day, amount: d.amount, desc: d.desc, type: d.type, ...(d.type === 'personal' ? { who: d.who } : {}) };
+  const rec = { day: d.day, amount: d.amount, desc: d.desc, ecat: d.ecat, ...(d.payer ? { payer: d.payer } : {}), type: d.type, ...(d.type === 'personal' ? { who: d.who } : {}) };
   const id = editingExp || 'e' + Date.now().toString(36) + uid();
   rec.at = state.expenses[id]?.at || Date.now();
   state.expenses[id] = rec;
@@ -709,7 +724,7 @@ $('#exp-days').addEventListener('click', e => {
   if (b.dataset.eedit) {
     const x = state.expenses[b.dataset.eedit], f = $('#exp-form');
     editingExp = b.dataset.eedit;
-    f.day.value = x.day; f.amount.value = x.amount; f.desc.value = x.desc || ''; f.type.value = x.type;
+    f.day.value = x.day; f.amount.value = x.amount; f.desc.value = x.desc || ''; f.type.value = x.type; f.ecat.value = x.ecat || 'other'; f.payer.value = x.payer || '';
     document.querySelectorAll('#exp-who input').forEach(c => c.checked = (x.who || []).includes(+c.value));
     $('#exp-form-title').textContent = '修改花費'; $('#exp-submit').textContent = '儲存修改'; $('#exp-cancel').hidden = false;
     updatePreview();

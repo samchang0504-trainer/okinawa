@@ -33,6 +33,7 @@
   - 項目類型（表情貼）：`shop` 🛍️ 購物、`food` 🍽️ 吃飯、`sight` 🌄 景點、`stay` 🛌 住宿、`move` 🚙 交通。
 - **記帳**（取代原本的景點分頁，`<section id="money">`）：
   - `state.expenses` 是 `{id: {day, amount, desc, type, who, at}}` 的物件，同步時每筆花費各自更新（`sync.js` 的 `flat()` 把 `expenses` 跟 `days`、`prefs` 一樣攤平），多人同時記帳不會互相覆蓋。
+  - 每筆還有 `ecat`（類型：food 🍽️／shop 🛍️／sight 🌄／stay 🛌／move 🚙／other 📦）和 `payer`（付款人，自由填寫，有成員名字的建議清單；連續新增時會保留上一次的付款人）。
   - `type: 'all'` 是總額，除以成員人數（預設 4 人）平分；`type: 'personal'` 是個人，`who` 裡每個人各加 `amount`。
   - `state.members`（4 個名字，可在記帳頁的「設定」改）、`state.rate`（日圓→台幣匯率，預設 0.21，只用來換算參考）。
   - 金額一律是日圓。頁面會顯示總花費、每人合計、每天的小計與每人小計。日期列在記帳頁會跳到該天的花費。

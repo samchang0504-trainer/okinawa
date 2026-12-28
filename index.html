@@ -129,7 +129,7 @@
   .m-people small { display: block; font-size: .72rem; color: var(--muted); }
   .m-people.sm { margin: 6px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--hair); }
   .m-people.sm b { font-size: .88rem; color: var(--ink); }
-  .m-people b { overflow-wrap: anywhere; letter-spacing: -.01em; }
+  .m-people b { white-space: nowrap; letter-spacing: -.02em; overflow: hidden; text-overflow: clip; }
   .exp-day-total { font-size: .85rem; color: var(--muted); letter-spacing: .1em; }
   .exp-day-total b { font-family: var(--serif); font-size: 1.25rem; color: var(--ink); margin-left: 4px; }
   .exp-day-total small { display: block; text-align: right; font-size: .72rem; letter-spacing: 0; }
@@ -158,7 +158,12 @@
   .settle-table th { font-weight: 500; color: var(--muted); }
   .settle-table .bal td { font-family: var(--serif); font-weight: 700; border-bottom: 1px solid var(--ink); }
   .settle-table .pos { color: #1d6b3a; } .settle-table .neg { color: var(--shu); }
-  @media (max-width: 420px) { .m-people > div { padding: 4px 5px; } .m-people b { font-size: 1rem; } }
+  @media (max-width: 420px) {
+    .m-people > div { padding: 4px 5px; } .m-people.sm b { font-size: .78rem; }
+    .m-people:not(.sm) { grid-template-columns: 1fr 1fr; row-gap: 8px; }
+    .m-people:not(.sm) > div:nth-child(odd) { border-left: 0; padding-left: 0; }
+    .m-people:not(.sm) > div { padding-left: 12px; }
+  }
 
   /* ---- 景點（舊） ---- */
   .tag { display: inline-block; font-size: .7rem; padding: 0 7px; border: 1px solid var(--ink); color: var(--ink); margin-right: 8px; vertical-align: 3px; font-family: var(--sans); font-weight: 500; letter-spacing: .1em; }
@@ -763,18 +768,18 @@ function renderMoney() {
   document.querySelectorAll('.m-n').forEach(el => el.textContent = members().length);
   // 表單選項
   const daySel = $('#exp-day'), keepDay = daySel.value;
-  daySel.innerHTML = state.days.map((d, i) => `<option value="${i}">Day ${i + 1}・${esc(d.label)}</option>`).join('');
+  daySel.innerHTML = '<option value="-1">🧳 行前準備（非當日花費）</option>' + state.days.map((d, i) => `<option value="${i}">Day ${i + 1}・${esc(d.label)}</option>`).join('');
   daySel.value = keepDay || todayIndex();
   const checked = new Set([...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value));
   $('#exp-who').innerHTML = members().map((m, i) => `<label><input type="checkbox" value="${i}" ${checked.has(i) ? 'checked' : ''}>${esc(m)}</label>`).join('');
   renderPayerOptions();
   // 每天
-  $('#exp-days').innerHTML = state.days.map((d, di) => {
-    const items = list.filter(e => e.day === di), dp = sumShares(items), dt = dp.reduce((a, b) => a + b, 0);
-    return `<div class="card day-card exp-day" id="exp-day-${di}">
+  const block = (items, cls, id, title, totalLabel) => {
+    const dp = sumShares(items), dt = dp.reduce((a, b) => a + b, 0);
+    return `<div class="card exp-day ${cls}" id="${id}">
       <div class="day-head">
-        <h2><span class="dnum">${String(di + 1).padStart(2, '0')}</span><span class="ddate">${esc(d.label.split('（')[0])}<small>${esc(d.label.includes('（') ? '（' + d.label.split('（')[1] : '')}</small></span></h2>
-        <span class="exp-day-total">當日 <b>${twd(dt)}</b>${dt ? `<small>${yen(dt)}</small>` : ''}</span>
+        ${title}
+        <span class="exp-day-total">${totalLabel} <b>${twd(dt)}</b>${dt ? `<small>${yen(dt)}</small>` : ''}</span>
       </div>
       ${items.length ? `<div class="m-people sm">${members().map((m, i) => `<div><span>${esc(m)}</span><b>${twd(dp[i])}</b><small>${dp[i] ? yen(dp[i]) : ''}</small></div>`).join('')}</div>` +
         items.map(e => `<div class="exp-row">
@@ -785,7 +790,11 @@ function renderMoney() {
           <div class="acts"><button class="icon settle-toggle${e.settled ? ' on' : ''}" data-esettle="${e.id}" title="${e.settled ? '取消已分帳' : '標記為已分帳'}">✅</button><button class="icon" data-eedit="${e.id}" title="編輯">✏️</button><button class="icon" data-edel="${e.id}" title="刪除">🗑</button></div>
         </div>`).join('') : '<div class="empty">還沒有花費</div>'}
     </div>`;
-  }).join('');
+  };
+  $('#exp-days').innerHTML =
+    block(list.filter(e => e.day === -1), 'exp-pre', 'exp-day-pre', '<h2><span class="dnum">🧳</span><span class="ddate">行前準備<small>（機票、住宿、保險、eSIM…）</small></span></h2>', '小計') +
+    state.days.map((d, di) => block(list.filter(e => e.day === di), 'day-card', 'exp-day-' + di,
+      `<h2><span class="dnum">${String(di + 1).padStart(2, '0')}</span><span class="ddate">${esc(d.label.split('（')[0])}<small>${esc(d.label.includes('（') ? '（' + d.label.split('（')[1] : '')}</small></span></h2>`, '當日')).join('');
   // 設定
   const nameBox = $('#m-names');
   if (!nameBox.contains(document.activeElement)) nameBox.innerHTML = members().map((m, i) => `<div><label>成員 ${i + 1}</label><input data-member="${i}" value="${esc(m)}"></div>`).join('');
@@ -794,6 +803,7 @@ function renderMoney() {
 }
 function todayIndex() {
   const t = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  if (t < '2027-01-06') return -1;            // 出發前：預設記到「行前準備」
   return Math.max(0, ['2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-10'].indexOf(t));
 }
 function formData() {
@@ -902,7 +912,8 @@ function renderPrep() {
       <div class="grow">
         <div class="prep-name">${x.icon ? `<span class="emo">${esc(x.icon)}</span>` : ''}<input data-pname="${x.id}" value="${esc(x.name || '')}" aria-label="項目名稱"><span class="prep-state">${x.done ? '✅ 已完成' : '未完成'}</span></div>
         <input class="prep-detail" data-pdetail="${x.id}" value="${esc(x.detail || '')}" placeholder="${esc(x.hint || '廠商、訂單編號、費用、網址…')}">
-        <div class="link-preview">${x.detail && URL_RE.test(x.detail) ? linkify(x.detail) : ''}</div>
+        <input class="prep-detail" data-plink="${x.id}" value="${esc(x.link || '')}" placeholder="🔗 網址（訂單頁、官網…）" inputmode="url">
+        <div class="link-preview">${[x.detail, x.link].filter(v => v && (URL_RE.lastIndex = 0, URL_RE.test(v))).map(v => linkify(v)).join(' ')}</div>
       </div>
       <button class="icon" data-prm="${x.id}" title="刪除">🗑</button>
     </div>`).join('') || '<div class="empty">沒有項目</div>';
@@ -910,11 +921,12 @@ function renderPrep() {
   renderPrepProg();
 }
 $('#prep-list').addEventListener('change', e => {
-  const el = e.target, id = el.dataset.pdone || el.dataset.pname || el.dataset.pdetail, x = state.prep[id];
+  const el = e.target, id = el.dataset.pdone || el.dataset.pname || el.dataset.pdetail || el.dataset.plink, x = state.prep[id];
   if (!x) return;
   if (el.dataset.pdone) { x.done = el.checked; save(el.checked ? '已完成 ✅' : '已取消'); renderPrep(); return; }
   if (el.dataset.pname) x.name = el.value.trim();
   if (el.dataset.pdetail) x.detail = el.value.trim();
+  if (el.dataset.plink) x.link = el.value.trim();
   save('已儲存'); renderPrep();
 });
 $('#prep-list').addEventListener('click', e => {

@@ -160,4 +160,12 @@ const PATCHES = [
       st.departTime ||= '16:50';
     },
   },
+  {
+    id: '2026-12-28-members',
+    apply(st) {
+      const names = ['毛', '東', '媽媽', '哥哥'];
+      (st.members || []).forEach((old, i) => Object.values(st.expenses || {}).forEach(x => { if (x.payer === old) x.payer = names[i]; }));
+      st.members = names;
+    },
+  },
 ];

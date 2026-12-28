@@ -280,8 +280,7 @@
           <label><input type="radio" name="ecat" value="other">📦 其他</label>
         </div>
         <label>項目</label><input name="desc" placeholder="例：午餐、門票、加油">
-        <label>💳 付款人</label><input name="payer" list="payer-list" placeholder="例：Sam、媽媽、各付各的">
-        <datalist id="payer-list"></datalist>
+        <label>💳 付款人</label><select name="payer" id="exp-payer"></select>
         <label>分攤方式</label>
         <div class="cats" id="exp-type">
           <label><input type="radio" name="type" value="all" checked>👥 總額（÷<span class="m-n">4</span> 平分）</label>
@@ -705,6 +704,15 @@ function renderSettle(list) {
   $('#settle').innerHTML = moves + warn + table + '<p class="muted" style="margin:8px 0 0">差額＋是要收錢、−是要付錢。付款人填「各付各的」的花費不列入轉帳。</p>';
 }
 
+// 付款人選單：成員＋各付各的；舊資料裡不在選單的名字也會補上，避免編輯時遺失
+function renderPayerOptions(extra) {
+  const sel = $('#exp-payer'), keep = extra ?? sel.value;
+  const opts = [...members(), '各付各的'];
+  if (keep && !opts.includes(keep)) opts.push(keep);
+  sel.innerHTML = '<option value="">— 請選擇 —</option>' + opts.map(n => `<option value="${esc(n)}">${n === '各付各的' ? '🤝 各付各的' : esc(n)}</option>`).join('');
+  sel.value = keep || '';
+}
+
 function renderMoney() {
   const list = expList(), per = sumShares(list), total = per.reduce((a, b) => a + b, 0);
   $('#m-total').textContent = yen(total);
@@ -718,7 +726,7 @@ function renderMoney() {
   daySel.value = keepDay || todayIndex();
   const checked = new Set([...document.querySelectorAll('#exp-who input:checked')].map(x => +x.value));
   $('#exp-who').innerHTML = members().map((m, i) => `<label><input type="checkbox" value="${i}" ${checked.has(i) ? 'checked' : ''}>${esc(m)}</label>`).join('');
-  $('#payer-list').innerHTML = [...new Set([...members(), ...list.map(e => e.payer).filter(Boolean)])].map(n => `<option value="${esc(n)}">`).join('');
+  renderPayerOptions();
   // 每天
   $('#exp-days').innerHTML = state.days.map((d, di) => {
     const items = list.filter(e => e.day === di), dp = sumShares(items), dt = dp.reduce((a, b) => a + b, 0);
@@ -792,7 +800,7 @@ $('#exp-days').addEventListener('click', e => {
   if (b.dataset.eedit) {
     const x = state.expenses[b.dataset.eedit], f = $('#exp-form');
     editingExp = b.dataset.eedit;
-    f.day.value = x.day; f.amount.value = x.amount; f.desc.value = x.desc || ''; f.type.value = x.type; f.ecat.value = x.ecat || 'other'; f.cur.value = x.cur || 'JPY'; f.payer.value = x.payer || '';
+    f.day.value = x.day; f.amount.value = x.amount; f.desc.value = x.desc || ''; f.type.value = x.type; f.ecat.value = x.ecat || 'other'; f.cur.value = x.cur || 'JPY'; renderPayerOptions(x.payer || ''); f.payer.value = x.payer || '';
     document.querySelectorAll('#exp-who input').forEach(c => c.checked = (x.who || []).includes(+c.value));
     $('#exp-form-title').textContent = '修改花費'; $('#exp-submit').textContent = '儲存修改'; $('#exp-cancel').hidden = false;
     updatePreview();
@@ -801,7 +809,10 @@ $('#exp-days').addEventListener('click', e => {
 });
 $('#m-names').addEventListener('change', e => {
   const el = e.target; if (el.dataset.member === undefined) return;
-  state.members[+el.dataset.member] = el.value.trim() || `成員${+el.dataset.member + 1}`; save('已儲存'); renderMoney();
+  const i = +el.dataset.member, old = state.members[i], nv = el.value.trim() || `成員${i + 1}`;
+  state.members[i] = nv;
+  Object.values(state.expenses).forEach(x => { if (x.payer === old) x.payer = nv; });   // 改名時付款人跟著改
+  save('已儲存'); renderMoney();
 });
 $('#m-rate').addEventListener('change', e => { state.rate = parseFloat(e.target.value) || 0; save('已儲存'); renderMoney(); });
 

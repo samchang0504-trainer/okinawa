@@ -141,6 +141,12 @@
   .exp-amt { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; white-space: nowrap; text-align: right; }
   .exp-amt small { display: block; font-family: var(--sans); font-weight: 400; font-size: .72rem; color: var(--muted); }
   .exp-row .acts { display: flex; }
+  @media (max-width: 420px) {
+    .exp-row { flex-wrap: wrap; row-gap: 4px; }
+    .exp-row .grow { flex-basis: 100%; }
+    .exp-row .exp-amt { margin-left: auto; display: flex; align-items: baseline; gap: 8px; }
+    .exp-row .exp-amt small { display: inline; }
+  }
   #exp-who-row[hidden] { display: none; }
   .settled-check { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--ink); font-size: .9rem; cursor: pointer; }
   .settled-check input { width: 18px; height: 18px; accent-color: var(--shu); }
@@ -156,13 +162,15 @@
   .settle-table th, .settle-table td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--hair); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .settle-table th:first-child, .settle-table td:first-child { text-align: left; color: var(--muted); width: 3.2em; }
   .settle-table th { font-weight: 500; color: var(--muted); }
-  .settle-table .bal td { font-family: var(--serif); font-weight: 700; border-bottom: 1px solid var(--ink); }
+  .settle-table td.bal { font-family: var(--serif); font-weight: 700; }
+  .settle-unit { text-align: right; font-size: .7rem; color: var(--muted); margin-top: 4px; }
   .settle-table .pos { color: #1d6b3a; } .settle-table .neg { color: var(--shu); }
   @media (max-width: 420px) {
-    .m-people > div { padding: 4px 5px; } .m-people.sm b { font-size: .78rem; }
-    .m-people:not(.sm) { grid-template-columns: 1fr 1fr; row-gap: 8px; }
-    .m-people:not(.sm) > div:nth-child(odd) { border-left: 0; padding-left: 0; }
-    .m-people:not(.sm) > div { padding-left: 12px; }
+    .m-people > div { padding: 4px 5px; } 
+    .m-people { grid-template-columns: 1fr 1fr; row-gap: 8px; }
+    .m-people > div:nth-child(odd) { border-left: 0; padding-left: 0; }
+    .m-people > div { padding-left: 12px; }
+    .m-people.sm b { font-size: .9rem; }
   }
 
   /* ---- 景點（舊） ---- */
@@ -742,10 +750,11 @@ function renderSettle(list) {
   const moves = st.moves.length
     ? st.moves.map(m => `<div class="settle-move"><b>${esc(M[m.from])}</b><span class="arrow">→ 付給 →</span><b>${esc(M[m.to])}</b><span class="settle-amt">${twd(m.amt)}</span><small>${yen(m.amt)}</small></div>`).join('')
     : `<div class="empty">${list.length ? '目前不用互相付錢 👍' : '還沒有花費'}</div>`;
-  const table = `<table class="settle-table"><tr><th></th>${M.map(m => `<th>${esc(m)}</th>`).join('')}</tr>
-    <tr><td>已付</td>${st.paid.map(v => `<td>${twd(v)}</td>`).join('')}</tr>
-    <tr><td>應付</td>${st.owe.map(v => `<td>${twd(v)}</td>`).join('')}</tr>
-    <tr class="bal"><td>差額</td>${st.bal.map(v => `<td class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${twd(Math.abs(v))}</td>`).join('')}</tr></table>`;
+  // 一人一列，金額只寫數字（表頭標台幣），六位數也不會擠
+  const num = v => Math.round(v * rateOf()).toLocaleString('zh-TW');
+  const table = `<table class="settle-table"><tr><th></th><th>已付</th><th>應付</th><th>差額</th></tr>
+    ${M.map((m, i) => { const v = st.bal[i]; return `<tr><td>${esc(m)}</td><td>${num(st.paid[i])}</td><td>${num(st.owe[i])}</td><td class="bal ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math.abs(v))}</td></tr>`; }).join('')}
+    </table><div class="settle-unit">單位：台幣 NT$</div>`;
   const warn = st.skipped.length ? `<p class="settle-warn">⚠️ 有 ${st.skipped.length} 筆沒有算進結算：付款人沒填，或不是成員名字（${st.skipped.map(e => esc(e.desc || '未命名')).join('、')}）。請把付款人改成成員名字；各自付的請填「各付各的」。</p>` : '';
   $('#settle').innerHTML = moves + warn + table + '<p class="muted" style="margin:8px 0 0">差額＋是要收錢、−是要付錢。標記「已分好帳」或付款人選「各付各的」的花費不列入結算。</p>';
 }

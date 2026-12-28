@@ -320,6 +320,7 @@
           <div><label>🛫 台灣起飛時間</label><input type="time" data-bind="outDepart"></div>
           <div><label>🛬 抵達那霸時間</label><input type="time" id="arrive-time"></div>
         </div>
+        <label>去程訂位代號／備註</label><input data-bind="flightNoteOut" placeholder="尚未訂">
       </div>
       <div class="flight-block">
         <label>回程（1/10）航班</label><input data-bind="flightBack" placeholder="例：CI121 那霸 → 桃園">
@@ -327,9 +328,9 @@
           <div><label>🛫 那霸起飛時間</label><input type="time" id="depart-time"></div>
           <div><label>🛬 抵達台灣時間</label><input type="time" data-bind="backArrive"></div>
         </div>
+        <label>回程訂位代號／備註</label><input data-bind="flightNoteBack" placeholder="尚未訂">
       </div>
       <p class="muted" style="margin:6px 0 0">改「抵達那霸」或「那霸起飛」時間後，第一天／第五天的行程會整天跟著往前或往後移（會先讓你確認）。</p>
-      <label>訂位代號／備註</label><input data-bind="flightNote" placeholder="尚未訂">
     </div>
     <div class="card">
       <h3 style="margin-top:0">住宿</h3>

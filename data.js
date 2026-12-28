@@ -168,4 +168,11 @@ const PATCHES = [
       st.members = names;
     },
   },
+  {
+    id: '2026-12-28-flight-note-split',
+    apply(st) {
+      // 原本只有一格訂位代號，先放到去程
+      if (st.flightNote && !st.flightNoteOut) st.flightNoteOut = st.flightNote;
+    },
+  },
 ];

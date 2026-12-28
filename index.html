@@ -85,6 +85,8 @@
   .link.map:hover { background: var(--shu); color: #fff; }
   .item-links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   .link.addr { white-space: normal; text-align: left; }
+  .flight-block { padding: 4px 0 12px; border-bottom: 1px solid var(--hair); margin-bottom: 4px; }
+  .flight-block .times { gap: 0 10px; grid-template-columns: 1fr 1fr !important; }
   .link-preview:not(:empty) { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   header .link { border-color: rgba(243,239,230,.6); color: var(--paper); }
   header .link.map { border-color: var(--shu); background: var(--shu); color: #fff; }
@@ -312,13 +314,21 @@
   <section id="prep">
     <div class="card">
       <h3 style="margin-top:0">航班</h3>
-      <div class="grid2">
-        <div><label>去程（1/6）</label><input data-bind="flightOut" placeholder="航班＋時間，例：CI120 桃園 07:30 → 那霸 10:00"></div>
-        <div><label>回程（1/10）</label><input data-bind="flightBack" placeholder="例：CI121 那霸 11:00 → 桃園 11:40"></div>
-        <div><label>🛬 抵達那霸時間（1/6）</label><input type="time" id="arrive-time"></div>
-        <div><label>🛫 那霸起飛時間（1/10）</label><input type="time" id="depart-time"></div>
+      <div class="flight-block">
+        <label>去程（1/6）航班</label><input data-bind="flightOut" placeholder="例：CI120 桃園 → 那霸">
+        <div class="grid2 times">
+          <div><label>🛫 台灣起飛時間</label><input type="time" data-bind="outDepart"></div>
+          <div><label>🛬 抵達那霸時間</label><input type="time" id="arrive-time"></div>
+        </div>
       </div>
-      <p class="muted" style="margin:6px 0 0">改抵達／起飛時間後，第一天／第五天的行程會整天跟著往前或往後移（會先讓你確認）。</p>
+      <div class="flight-block">
+        <label>回程（1/10）航班</label><input data-bind="flightBack" placeholder="例：CI121 那霸 → 桃園">
+        <div class="grid2 times">
+          <div><label>🛫 那霸起飛時間</label><input type="time" id="depart-time"></div>
+          <div><label>🛬 抵達台灣時間</label><input type="time" data-bind="backArrive"></div>
+        </div>
+      </div>
+      <p class="muted" style="margin:6px 0 0">改「抵達那霸」或「那霸起飛」時間後，第一天／第五天的行程會整天跟著往前或往後移（會先讓你確認）。</p>
       <label>訂位代號／備註</label><input data-bind="flightNote" placeholder="尚未訂">
     </div>
     <div class="card">
@@ -537,9 +547,9 @@ function hotelInfo(h) {
   return { name: name || (url ? '住宿位置' : ''), url };
 }
 const hotelLink = (h, cls = '') => { const { name, url } = hotelInfo(h); return url ? `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">📍 ${esc(name)} ↗</a>` : ''; };
-function flightLine(text, time, verb) {
-  const t = time ? `<b>${esc(time)}</b> ${verb}` : '';
-  if (text) return linkify(text) + (t && !text.includes(time) ? `（${t}）` : '');
+function flightLine(text, dep, arr) {
+  const t = [dep && `<b>${esc(dep)}</b> 起飛`, arr && `<b>${esc(arr)}</b> 抵達`].filter(Boolean).join(' → ');
+  if (text) return linkify(text) + (t ? `<br>${t}` : '');
   return t ? `${t}・航班 ${TBD}` : TBD;
 }
 function renderHeader() {
@@ -552,8 +562,8 @@ function renderHeader() {
   });
   const hotels = [...byName.values()];
   $('#trip-info').innerHTML = `
-    <dt>去程　1/6</dt><dd>${flightLine(state.flightOut, state.arriveTime, '抵達')}</dd>
-    <dt>回程　1/10</dt><dd>${flightLine(state.flightBack, state.departTime, '起飛')}</dd>
+    <dt>去程　1/6</dt><dd>${flightLine(state.flightOut, state.outDepart, state.arriveTime)}</dd>
+    <dt>回程　1/10</dt><dd>${flightLine(state.flightBack, state.departTime, state.backArrive)}</dd>
     <dt>住宿</dt><dd>${hotels.length ? hotels.map(h => hotelLink(h)).join('<br>') : TBD}</dd>`;
 }
 

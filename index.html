@@ -128,9 +128,11 @@
   .m-people b { display: block; font-family: var(--serif); font-size: 1.15rem; font-weight: 700; color: var(--shu); }
   .m-people small { display: block; font-size: .72rem; color: var(--muted); }
   .m-people.sm { margin: 6px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--hair); }
-  .m-people.sm b { font-size: .98rem; color: var(--ink); }
+  .m-people.sm b { font-size: .88rem; color: var(--ink); }
+  .m-people b { overflow-wrap: anywhere; letter-spacing: -.01em; }
   .exp-day-total { font-size: .85rem; color: var(--muted); letter-spacing: .1em; }
   .exp-day-total b { font-family: var(--serif); font-size: 1.25rem; color: var(--ink); margin-left: 4px; }
+  .exp-day-total small { display: block; text-align: right; font-size: .72rem; letter-spacing: 0; }
   .exp-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hair); }
   .m-people.sm + .exp-row { border-top: 0; }
   .exp-row .grow { flex: 1; min-width: 0; }
@@ -669,7 +671,7 @@ const rateOf = () => state.rate > 0 ? state.rate : 0.21;
 const toJPY = e => (+e.amount || 0) / (e.cur === 'TWD' ? rateOf() : 1);
 const money = (n, cur) => cur === 'TWD' ? 'NT$' + Math.round(n).toLocaleString('zh-TW') : '¥' + Math.round(n).toLocaleString('ja-JP');
 const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
-const twd = n => state.rate > 0 ? 'NT$' + Math.round(n * state.rate).toLocaleString('zh-TW') : '';
+const twd = n => 'NT$' + Math.round(n * rateOf()).toLocaleString('zh-TW');   // 傳入日幣，顯示台幣（主要顯示）
 const members = () => state.members;
 // 一筆花費分到每個人身上的金額
 function shares(e) {
@@ -711,12 +713,12 @@ function settlement(list) {
 function renderSettle(list) {
   const st = settlement(list), M = members();
   const moves = st.moves.length
-    ? st.moves.map(m => `<div class="settle-move"><b>${esc(M[m.from])}</b><span class="arrow">→ 付給 →</span><b>${esc(M[m.to])}</b><span class="settle-amt">${yen(m.amt)}</span><small>${twd(m.amt)}</small></div>`).join('')
+    ? st.moves.map(m => `<div class="settle-move"><b>${esc(M[m.from])}</b><span class="arrow">→ 付給 →</span><b>${esc(M[m.to])}</b><span class="settle-amt">${twd(m.amt)}</span><small>${yen(m.amt)}</small></div>`).join('')
     : `<div class="empty">${list.length ? '目前不用互相付錢 👍' : '還沒有花費'}</div>`;
   const table = `<table class="settle-table"><tr><th></th>${M.map(m => `<th>${esc(m)}</th>`).join('')}</tr>
-    <tr><td>已付</td>${st.paid.map(v => `<td>${yen(v)}</td>`).join('')}</tr>
-    <tr><td>應付</td>${st.owe.map(v => `<td>${yen(v)}</td>`).join('')}</tr>
-    <tr class="bal"><td>差額</td>${st.bal.map(v => `<td class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${yen(Math.abs(v))}</td>`).join('')}</tr></table>`;
+    <tr><td>已付</td>${st.paid.map(v => `<td>${twd(v)}</td>`).join('')}</tr>
+    <tr><td>應付</td>${st.owe.map(v => `<td>${twd(v)}</td>`).join('')}</tr>
+    <tr class="bal"><td>差額</td>${st.bal.map(v => `<td class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${twd(Math.abs(v))}</td>`).join('')}</tr></table>`;
   const warn = st.skipped.length ? `<p class="settle-warn">⚠️ 有 ${st.skipped.length} 筆沒有算進結算：付款人沒填，或不是成員名字（${st.skipped.map(e => esc(e.desc || '未命名')).join('、')}）。請把付款人改成成員名字；各自付的請填「各付各的」。</p>` : '';
   $('#settle').innerHTML = moves + warn + table + '<p class="muted" style="margin:8px 0 0">差額＋是要收錢、−是要付錢。標記「已分好帳」或付款人選「各付各的」的花費不列入結算。</p>';
 }
@@ -732,10 +734,10 @@ function renderPayerOptions(extra) {
 
 function renderMoney() {
   const list = expList(), per = sumShares(list), total = per.reduce((a, b) => a + b, 0);
-  $('#m-total').textContent = yen(total);
-  $('#m-total-twd').textContent = total ? '≈ ' + twd(total) : '';
+  $('#m-total').textContent = twd(total);
+  $('#m-total-twd').textContent = total ? '≈ ' + yen(total) : '';
   renderSettle(list);
-  $('#m-people').innerHTML = members().map((m, i) => `<div><span>${esc(m)}</span><b>${yen(per[i])}</b><small>${per[i] ? twd(per[i]) : ''}</small></div>`).join('');
+  $('#m-people').innerHTML = members().map((m, i) => `<div><span>${esc(m)}</span><b>${twd(per[i])}</b><small>${per[i] ? yen(per[i]) : ''}</small></div>`).join('');
   document.querySelectorAll('.m-n').forEach(el => el.textContent = members().length);
   // 表單選項
   const daySel = $('#exp-day'), keepDay = daySel.value;
@@ -750,14 +752,14 @@ function renderMoney() {
     return `<div class="card day-card exp-day" id="exp-day-${di}">
       <div class="day-head">
         <h2><span class="dnum">${String(di + 1).padStart(2, '0')}</span><span class="ddate">${esc(d.label.split('（')[0])}<small>${esc(d.label.includes('（') ? '（' + d.label.split('（')[1] : '')}</small></span></h2>
-        <span class="exp-day-total">當日 <b>${yen(dt)}</b></span>
+        <span class="exp-day-total">當日 <b>${twd(dt)}</b>${dt ? `<small>${yen(dt)}</small>` : ''}</span>
       </div>
-      ${items.length ? `<div class="m-people sm">${members().map((m, i) => `<div><span>${esc(m)}</span><b>${yen(dp[i])}</b></div>`).join('')}</div>` +
+      ${items.length ? `<div class="m-people sm">${members().map((m, i) => `<div><span>${esc(m)}</span><b>${twd(dp[i])}</b><small>${dp[i] ? yen(dp[i]) : ''}</small></div>`).join('')}</div>` +
         items.map(e => `<div class="exp-row">
           <div class="grow"><div class="exp-desc"><span class="emo">${ECATS[e.ecat] || ECATS.other}</span>${linkify(e.desc || '（未命名）')}</div>
-            <div class="muted">${e.type === 'personal' ? `👤 個人：${(e.who || []).map(i => esc(members()[i] ?? '?')).join('、')}${(e.who || []).length > 1 ? `（各 ${money(e.amount, e.cur)}）` : ''}` : `👥 總額・每人 ${money(e.amount / members().length, e.cur)}`}</div>
+            <div class="muted">${e.type === 'personal' ? `👤 個人：${(e.who || []).map(i => esc(members()[i] ?? '?')).join('、')}${(e.who || []).length > 1 ? `（各 ${twd(toJPY(e))}）` : ''}` : `👥 總額・每人 ${twd(toJPY(e) / members().length)}`}</div>
             ${e.payer ? `<div class="muted">💳 付款：${esc(e.payer)}</div>` : ''}${e.settled ? '<span class="resv yes" style="margin:4px 0 0">✅ 已分帳</span>' : ''}</div>
-          <div class="exp-amt">${money(e.type === 'personal' ? e.amount * (e.who || []).length : e.amount, e.cur)}${e.cur === 'TWD' ? `<small>≈ ${yen(toJPY(e) * (e.type === 'personal' ? (e.who || []).length : 1))}</small>` : ''}</div>
+          <div class="exp-amt">${twd(toJPY(e) * (e.type === 'personal' ? (e.who || []).length : 1))}<small>${e.cur === 'TWD' ? '≈ ' : ''}${yen(toJPY(e) * (e.type === 'personal' ? (e.who || []).length : 1))}</small></div>
           <div class="acts"><button class="icon settle-toggle${e.settled ? ' on' : ''}" data-esettle="${e.id}" title="${e.settled ? '取消已分帳' : '標記為已分帳'}">✅</button><button class="icon" data-eedit="${e.id}" title="編輯">✏️</button><button class="icon" data-edel="${e.id}" title="刪除">🗑</button></div>
         </div>`).join('') : '<div class="empty">還沒有花費</div>'}
     </div>`;
